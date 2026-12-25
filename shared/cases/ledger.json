@@ -1,0 +1,28 @@
+[
+  { "name": "salary, transfer and expense from another account",
+    "accounts": [{ "id": "bpi", "kind": "bank", "start": 0 }, { "id": "gcash", "kind": "ewallet", "start": 0 }],
+    "entries": [
+      { "id": "nov1", "kind": "income", "type": "salary", "amount": 1500000, "date": "2026-11-01", "account": "bpi" },
+      { "id": "move", "kind": "transfer", "amount": 800000, "date": "2026-11-02", "account": "bpi", "to": "gcash" },
+      { "id": "bill", "kind": "expense", "category": "Bills", "amount": 500000, "date": "2026-12-25", "account": "gcash", "tags": [{ "income": "nov1", "amount": 500000 }] }
+    ],
+    "expected": { "balances": { "bpi": 700000, "gcash": 300000 }, "totalMoney": 1000000, "cardDebt": 0, "left": { "nov1": 1000000 }, "spent": 500000, "untagged": 0, "startingDebt": 0 } },
+  { "name": "centavos add up exactly",
+    "accounts": [{ "id": "cash", "kind": "cash", "start": 100 }],
+    "entries": [
+      { "id": "a", "kind": "expense", "category": "Other", "amount": 10, "date": "2026-12-25", "account": "cash", "tags": [{ "income": "start:cash", "amount": 10 }] },
+      { "id": "b", "kind": "expense", "category": "Other", "amount": 20, "date": "2026-12-25", "account": "cash", "tags": [{ "income": "start:cash", "amount": 20 }] }
+    ],
+    "expected": { "balances": { "cash": 70 }, "totalMoney": 70, "cardDebt": 0, "left": { "start:cash": 70 }, "spent": 30, "untagged": 0, "startingDebt": 0 } },
+  { "name": "card purchase, card payment, fee, split and untagged spending",
+    "accounts": [{ "id": "bpi", "kind": "bank", "start": 100000 }, { "id": "cash", "kind": "cash", "start": 0 }, { "id": "card", "kind": "credit_card", "start": 250000 }],
+    "entries": [
+      { "id": "nov1", "kind": "income", "type": "salary", "amount": 1500000, "date": "2026-11-01", "account": "bpi" },
+      { "id": "shop", "kind": "expense", "category": "Food", "amount": 48000, "date": "2026-12-24", "account": "card", "tags": [{ "income": "nov1", "amount": 48000 }] },
+      { "id": "pay", "kind": "transfer", "amount": 48000, "date": "2026-12-25", "account": "bpi", "to": "card" },
+      { "id": "atm", "kind": "transfer", "amount": 100000, "date": "2026-12-25", "account": "bpi", "to": "cash", "fee": { "id": "atmfee", "amount": 1500, "tags": [{ "income": "nov1", "amount": 1500 }] } },
+      { "id": "split", "kind": "expense", "category": "Food", "amount": 50000, "date": "2026-12-25", "account": "cash", "tags": [{ "income": "start:bpi", "amount": 20000 }, { "income": "nov1", "amount": 30000 }] },
+      { "id": "loose", "kind": "expense", "category": "Fare", "amount": 2000, "date": "2026-12-25", "account": "cash", "tags": [] }
+    ],
+    "expected": { "balances": { "bpi": 1450500, "cash": 48000, "card": -250000 }, "totalMoney": 1498500, "cardDebt": 250000, "left": { "nov1": 1420500, "start:bpi": 80000 }, "spent": 101500, "untagged": 2000, "startingDebt": 250000 } }
+]
