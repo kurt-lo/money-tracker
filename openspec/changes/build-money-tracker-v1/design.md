@@ -2,7 +2,7 @@
 
 ## Context
 
-This is a new project with no existing code. See proposal.md for motivation and scope. The constraints that shape the design are one owner, one Android phone, development on Windows, free service tiers, and a database Claude can reach while the phone is off.
+The app has a styled starting screen, linting and tests. An earlier version of this plan used Supabase, and its schema, functions and tests exist in `supabase/` but hold no real records. See proposal.md for motivation and scope. The constraints that shape the design are one owner, one Android phone, development on Windows, and full use without a connection.
 
 UI mockup: `design/images/green-glass.png` in this repository, and the "Chosen design: green glass" row at https://claude.ai/artifact/82N6FjLDG9HDcqXkSNtgJg (private to its owner)
 
@@ -10,31 +10,33 @@ UI mockup: `design/images/green-glass.png` in this repository, and the "Chosen d
 
 **Goals:**
 
-- One source of truth for balance and trace rules, shared by the app and the MCP server
-- Few services and one language (TypeScript, plus SQL)
-- Access rules enforced by the database, not only by application code
+- One place for balance, tagging and period rules, used by every screen
+- Records that survive restarts, app updates and failed saves
+- Database rules that can be tested on the development computer
 
 **Non-Goals:**
 
-- Syncing changes between several devices
-- A general offline sync engine. Version 2 can extend the queue described below.
+- Syncing or a server of any kind
+- Preparing the database for features listed as out of scope
 
 ## Decisions
 
-### Stack: Expo and Supabase only
+### Stack: Expo and SQLite on the phone
 
-The app uses Expo, React Native, TypeScript and NativeWind. Supabase provides Postgres, sign-in and an Edge Function for MCP. Expo builds an APK that is installed directly.
+The app uses Expo, React Native, TypeScript and NativeWind. Records are stored with `expo-sqlite`. Expo builds an APK that is installed directly.
 
 ```
-  Expo app (Android) --- owner session ---> Supabase Postgres
-     |  SQLite copy + waiting list             ^
-                                               | read-only role
-  Claude --- secret key ---> MCP Edge Function-+
+  Screens
+     |
+  Ledger functions (TypeScript)   save, edit, delete, tag, archive
+     |
+  expo-sqlite, one database file  tables, constraints, views
+     |
+  Backup file / CSV               only when the owner exports
 ```
 
-- **Python backend:** rejected because it adds a second language and host for work Supabase already does.
-- **Next.js on Vercel:** rejected because no web page is needed.
-- **PWA:** replaced by Android, which installs for free and gives dependable SQLite storage.
+- **Supabase:** used in the earlier plan and dropped because the owner wants the app to work fully offline. It required sign-in, a waiting list and conflict limits. The cost is losing live Claude access and an online copy.
+- **An ORM:** rejected because the schema is small and the existing views are already SQL.
 
 ### Data model
 
@@ -42,15 +44,14 @@ Amounts are integer centavos. Dates are calendar dates in Philippine time, not t
 
 | Table | Main fields |
 |---|---|
-| `accounts` | id, owner_id, name, kind (`bank`, `ewallet`, `cash`, `credit_card`), archived_at |
-| `categories` | id, owner_id, name, archived_at |
-| `entries` | id, owner_id, kind, amount, entry_date, note, account_id, to_account_id, category_id, income_type, parent_id, created_at |
+| `accounts` | id, name, kind (`bank`, `ewallet`, `cash`, `credit_card`), archived_at |
+| `categories` | id, name, is_default, archived_at |
+| `entries` | id, kind, amount, entry_date, note, account_id, to_account_id, category_id, income_type, parent_id, created_at |
 | `allocations` | expense_id, income_id, amount |
-| `sync_status` | owner_id, last_synced_at |
 
 `entries.kind` is `income`, `expense`, `transfer` or `starting_debt`. Database constraints require the right fields for each kind. A starting balance is an `income` whose type is `starting_balance`, so it can fund expenses, and income totals leave it out. A transfer fee is an `expense` whose `parent_id` is the transfer.
 
-One `entries` table is used instead of one per kind because history, search and sync treat them alike.
+One `entries` table is used instead of one per kind because history and search treat them alike.
 
 Balances are calculated, never stored, so they cannot drift. At one person's volume this is cheap.
 
@@ -77,48 +78,39 @@ total money - card debt
 - **Calendar month or payday-to-payday tracing:** rejected because the owner spends old paydays in later months.
 - **First in, first out without tags:** used only as the preselected default, because the owner wants the final say.
 
-### Writes go through database functions
+### SQLite rules
 
-Creating or editing an entry calls one Postgres function that saves the entry, tags and fee in a single transaction, and locks the affected incomes while checking their limits. Clients have no direct write access to `entries` or `allocations`, so these rules cannot be skipped.
+- Tables use `STRICT`, so a column cannot silently store the wrong type. IDs are UUID text, dates are `YYYY-MM-DD` text and amounts are integers.
+- `CHECK` constraints and foreign keys enforce the fields for each kind. A trigger enforces rules that depend on the account type.
+- Foreign keys are off by default in SQLite, so they are turned on each time the database opens.
+- SQLite ignores letter case only for basic English letters. Names and search text are compared in TypeScript, so names such as "Niño" match too.
+- The schema version is kept in `PRAGMA user_version`. Numbered migrations run in order when the app opens, each in a transaction.
 
-### Offline adding
+The Postgres tables and views are ported with small changes. Row access rules and `owner_id` are dropped because the database has one owner.
 
-SQLite on the phone holds a copy of reference data, recent entries and per-income remainders, plus a waiting list. Saving writes to the waiting list first, online or not, so there is only one save path.
+### Writes go through ledger functions
 
-- The phone creates each entry's UUID. The create function treats a repeated ID as already saved.
-- Entries are sent in the order they were added, so an income arrives before expenses tagged to it. If an income is rejected, its dependent entries wait for it.
-- Editing, deleting and managing accounts require a connection and an empty waiting list. This removes the need to resolve conflicts.
-- After each sync, the app refreshes its copy and `last_synced_at` is updated.
+Screens never write SQL. One TypeScript module creates, edits and deletes entries, accounts and categories. Each call checks the rules and saves the entry, tags and fee in one transaction. The rules in the Postgres functions move here, with the same messages for the owner.
 
-A sync service or library was rejected because one device adding entries does not need one.
+All database calls use one connection and `expo-sqlite`'s synchronous functions, so nothing can run in the middle of a transaction. A second connection could miss the foreign key setting, and overlapping asynchronous saves could join each other's transaction. The calls briefly block the screen, which is acceptable for one person's records.
 
-### App security
+Each new entry gets its UUID when the form opens. Saving an ID that already exists does nothing, so a double tap stores one entry.
 
-- The owner account is created in the Supabase dashboard, and sign-ups are disabled.
-- Row Level Security is enabled on every table with `owner_id = auth.uid()`. The public key in the APK grants nothing by itself.
-- The session is kept in Android's secure storage.
-- Service-role credentials never go in the app or repository.
+### Testing without a phone
 
-### MCP security
+The ledger functions use a small database interface with two versions: `expo-sqlite` in the app and Node's built-in SQLite in tests. The cases in `shared/cases/` run against the second. A short check on the phone covers `expo-sqlite` itself.
 
-Claude sends a random key of at least 32 bytes in the `Authorization: Bearer` header. The function stores only its SHA-256 hash as a secret and compares hashes in constant time. Built-in Supabase token checking is turned off for this function because the key is not a Supabase token, so the key check must run before anything else.
+### Backup and restore
 
-The function connects with a dedicated Postgres role that has only `SELECT` on reporting views. It does not use the service role. Keys and financial data are not logged.
+A backup is one JSON file with a format version and every row of the four tables. JSON was chosen over copying the database file because it can be checked before use and does not depend on the schema version that created it.
 
-OAuth was rejected for version 1 because it needs a hosted approval page and mainly helps with several users. The tools would not change if it is added later.
+Restore first loads the file into a temporary in-memory database with the same constraints, and checks tag limits. Only then does it replace the phone's records, in one transaction. A failure at any point leaves the existing records in place.
 
-### MCP tools
+### Privacy
 
-| Tool | Purpose |
-|---|---|
-| `get_balances` | Accounts, total money, card debt |
-| `list_transactions` | Filtered, paged list |
-| `summarize_spending` | Period totals by category or account |
-| `compare_periods` | Two summaries and their differences |
-| `list_incomes` | Find incomes by type, amount or date |
-| `trace_income` | Where one income went and what is left |
-
-All tools are marked read-only. Named periods are resolved on the server in `Asia/Manila`, and results repeat the exact dates used. Notes are returned as data fields, and tool descriptions say that notes are not instructions.
+- There is no sign-in. The phone's screen lock and Android's app storage protect the records.
+- Android's automatic cloud backup is turned off for the app, so records are not copied to a Google account without the owner choosing it.
+- Backup files are not encrypted, and the app says so when it creates one.
 
 ### Interface
 
@@ -129,7 +121,7 @@ The app has three tabs, Home, History and Paydays, with a permanent round Add bu
 - **Visible source:** "Came from" is always shown with the amount left after the expense, because the preselected value is a guess.
 - **Look:** green glass. Translucent white cards, buttons and a floating menu bar sit on a soft green and blue background, with deep green (`#0B6B54`) for main actions and dark green text (`#10302A`) in the Onest typeface. Default category colors are Bills green, Food orange, Other blue and Fare lime. Color is never the only label.
 - **Account stack:** Home shows accounts as overlapping wallet cards, each with its name and balance visible. Tapping a card brings it to the front. With more than four accounts, the stack scrolls.
-- **Glass on Android:** blur is limited to a few large surfaces such as the menu bar. Other cards use translucent color without blur, so scrolling stays smooth.
+- **Glass on Android:** cards and the menu bar use translucent color without blur, so scrolling stays smooth. The menu bar is nearly solid, so its labels stay readable over content.
 - **Touch and text:** targets are at least 44 px and text contrast is at least 4.5:1.
 
 ```
@@ -149,21 +141,21 @@ The app has three tabs, Home, History and Paydays, with a permanent round Add bu
 
 ## Risks / Trade-offs
 
+- [The phone is lost, broken or reset, or the app is uninstalled] → Records since the last backup are lost. Backup and restore are in stage 1, before real use, and the setup guide says to keep a copy off the phone.
+- [An app update damages records] → Migrations run in transactions and are tested on a database from the previous version. The owner makes a backup before updating.
+- [A new APK is signed with a different key] → Android would refuse the update, and uninstalling would erase the records. All builds use the same signing key.
+- [A backup file is read by someone else] → The app warns that the file is not encrypted.
 - [Expenses are not logged] → Entry works offline and is kept to a few taps.
-- [Glass effects slow down scrolling on the phone] → Test early on the owner's phone, and replace blur with plain translucent color where needed.
+- [Translucent cards slow down scrolling on the phone] → Test early on the owner's phone, and use solid colors where needed.
 - [Preselected tags are wrong] → The source is shown before saving and can be edited later.
 - [App balance differs from the real one] → The owner adds the missed entry. Version 1 has no separate balance correction.
-- [No automatic backups on the free tier] → Complete export, plus a tested restore script.
-- [Supabase pauses free projects after a week without activity] → Regular use should prevent it. The setup guide explains how to resume.
-- [The MCP key leaks] → It exposes history but cannot change it. The setup guide explains how to replace it.
-- [The phone is lost before syncing] → Waiting entries are lost. The waiting count is always visible.
+- [Tests use a different SQLite build from the phone] → The phone check in task 2.6 runs the same main operations.
 - [Google tightens installs outside the Play Store in 2027] → Use a free hobbyist account if available, or install by USB.
-- [App and server calculate differently offline] → Both run the same set of test cases.
 
 ## Migration Plan
 
-1. Create the Supabase project, apply the migrations, create the owner account and turn off sign-ups.
-2. Deploy the app and use it before the MCP server exists.
-3. Deploy the MCP function, set its key and add the connector on the Claude website.
+1. Remove the Supabase files and settings from the repository. No records need moving.
+2. Build stage 1, test backup and restore on the phone, then start recording real money.
+3. Install later versions over the existing app, after making a backup.
 
-To roll back, install the previous APK or redeploy the previous function. Export data before any database migration that changes existing records.
+To roll back, uninstall the app, install the previous APK and restore a backup that it supports. The owner can delete the empty online Supabase project at any time.

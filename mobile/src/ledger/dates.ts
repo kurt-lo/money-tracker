@@ -1,0 +1,54 @@
+/** A calendar date in Philippine time, written as YYYY-MM-DD. */
+export type DateText = string;
+export type DateRange = { from: DateText; to: DateText };
+export type PeriodName =
+  | 'today'
+  | 'yesterday'
+  | 'this_week'
+  | 'last_week'
+  | 'this_month'
+  | 'last_month';
+
+const months = [
+  'January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December',
+];
+
+// Dates are handled as UTC midnights so the phone's own time zone never matters.
+const text = (date: Date): DateText => date.toISOString().slice(0, 10);
+
+/** Today in the Philippines, which is UTC+8 all year. */
+export function today(now: Date = new Date()): DateText {
+  return text(new Date(now.getTime() + 8 * 60 * 60 * 1000));
+}
+
+/** First and last day of a period. Weeks start on Monday. */
+export function periodRange(period: PeriodName, now: Date = new Date()): DateRange {
+  const current = new Date(`${today(now)}T00:00:00Z`);
+  const [y, m, d] = [current.getUTCFullYear(), current.getUTCMonth(), current.getUTCDate()];
+  const monday = d - ((current.getUTCDay() + 6) % 7);
+  const range = (from: number, to: number) => ({
+    from: text(new Date(from)),
+    to: text(new Date(to)),
+  });
+  switch (period) {
+    case 'today':
+      return range(Date.UTC(y, m, d), Date.UTC(y, m, d));
+    case 'yesterday':
+      return range(Date.UTC(y, m, d - 1), Date.UTC(y, m, d - 1));
+    case 'this_week':
+      return range(Date.UTC(y, m, monday), Date.UTC(y, m, monday + 6));
+    case 'last_week':
+      return range(Date.UTC(y, m, monday - 7), Date.UTC(y, m, monday - 1));
+    case 'this_month':
+      return range(Date.UTC(y, m, 1), Date.UTC(y, m + 1, 0));
+    case 'last_month':
+      return range(Date.UTC(y, m - 1, 1), Date.UTC(y, m, 0));
+  }
+}
+
+/** For example, "November 1". */
+export function monthAndDay(date: DateText): string {
+  const [, month, day] = date.split('-').map(Number);
+  return `${months[month - 1]} ${day}`;
+}

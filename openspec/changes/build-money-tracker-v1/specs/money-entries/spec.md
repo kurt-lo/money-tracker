@@ -53,7 +53,7 @@ The system SHALL count a card purchase as spending on the purchase date, and SHA
 - **THEN** spending increases by 480 once, on the purchase date, and the payment only reduces BPI and the card debt
 
 ### Requirement: Categories
-The system SHALL provide Food, Fare, Bills and Other, and SHALL let the owner add, rename and archive their own categories while connected.
+The system SHALL provide Food, Fare, Bills and Other, and SHALL let the owner add, rename and archive their own categories.
 
 #### Scenario: Add a category
 - **WHEN** the owner adds the category Health
@@ -64,12 +64,30 @@ The system SHALL provide Food, Fare, Bills and Other, and SHALL let the owner ad
 - **THEN** it is hidden from new entries and past expenses keep it
 
 ### Requirement: Editing and deleting entries
-The system SHALL let the owner edit and delete synced entries while connected, and SHALL update every affected balance and total. Deleting SHALL ask for confirmation.
+The system SHALL let the owner edit and delete entries, and SHALL update every affected balance and total. Deleting SHALL ask for confirmation.
 
 #### Scenario: Correct an amount
 - **WHEN** the owner changes a 250 expense to 200
 - **THEN** its account, spending totals and income source all reflect 200
 
-#### Scenario: Editing without a connection
-- **WHEN** the owner tries to edit a synced entry offline
-- **THEN** the app explains that editing needs a connection and changes nothing
+#### Scenario: Cancel a deletion
+- **WHEN** the owner chooses to delete an entry and then cancels
+- **THEN** nothing changes
+
+### Requirement: Works without a connection
+The app SHALL store all records on the phone, and SHALL let the owner add, edit, delete and view them without a connection or an account.
+
+#### Scenario: Pay a fare with no signal
+- **WHEN** the owner saves a 20 expense in airplane mode and restarts the app
+- **THEN** the entry is still there, and the cash balance and income source each show 20 less
+
+### Requirement: Complete saves
+The system SHALL save an entry together with its income tags and fee, or change nothing. Saving the same new entry more than once SHALL store it once.
+
+#### Scenario: Save fails partway
+- **WHEN** a transfer is stored but saving its fee fails
+- **THEN** neither is kept, all balances are unchanged and the app says the entry was not saved
+
+#### Scenario: Save tapped twice
+- **WHEN** the owner taps Save twice on one new expense
+- **THEN** only one expense is stored

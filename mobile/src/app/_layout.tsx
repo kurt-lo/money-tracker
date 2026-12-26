@@ -10,6 +10,8 @@ import {
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { LedgerProvider } from '@/components/ledger-provider';
+
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     Onest_400Regular,
@@ -24,7 +26,9 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <LedgerProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </LedgerProvider>
     </>
   );
 }

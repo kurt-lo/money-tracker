@@ -7,7 +7,7 @@ Tracks where the owner's money is held and what is owed on credit cards, with a 
 ## ADDED Requirements
 
 ### Requirement: Account types
-The system SHALL let the owner create and rename accounts of type bank, e-wallet, cash or credit card. Managing accounts SHALL require a connection.
+The system SHALL let the owner create and rename accounts of type bank, e-wallet, cash or credit card.
 
 #### Scenario: Create an e-wallet
 - **WHEN** the owner creates an e-wallet named GCash

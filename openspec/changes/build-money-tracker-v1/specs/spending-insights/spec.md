@@ -41,7 +41,3 @@ The app SHALL search history by note, category, income type and account name, ig
 #### Scenario: No match
 - **WHEN** a search matches nothing
 - **THEN** the app says nothing matched and offers to clear the search
-
-#### Scenario: Searching older history offline
-- **WHEN** the owner searches offline and older history is not stored on the phone
-- **THEN** the app states that only recent entries were searched
