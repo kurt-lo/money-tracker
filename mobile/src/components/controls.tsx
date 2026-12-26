@@ -39,7 +39,7 @@ export function TextButton({ label, onPress }: ButtonProps) {
 
 type ChoicesProps<T extends string> = {
   options: { value: T; label: string }[];
-  selected: T;
+  selected: T | null;
   onSelect: (value: T) => void;
 };
 

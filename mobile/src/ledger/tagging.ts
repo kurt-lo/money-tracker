@@ -23,3 +23,11 @@ export function proposeTags(
   }
   return { tags, untagged };
 }
+
+/** Which income the owner chose: the suggested one, a specific one, or none. */
+export type SourceChoice = { kind: 'suggested' } | { kind: 'income'; id: string } | { kind: 'none' };
+
+export function tagsFor(sources: Source[], amount: number, choice: SourceChoice) {
+  if (choice.kind === 'none') return { tags: [], untagged: amount };
+  return proposeTags(sources, amount, choice.kind === 'income' ? choice.id : null);
+}

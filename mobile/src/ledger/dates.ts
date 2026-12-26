@@ -52,3 +52,17 @@ export function monthAndDay(date: DateText): string {
   const [, month, day] = date.split('-').map(Number);
   return `${months[month - 1]} ${day}`;
 }
+
+/** For example "Nov 1", or "Nov 1, 2025" when it is not this year. */
+export function shortDate(date: DateText, now: Date = new Date()): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const text = `${months[month - 1].slice(0, 3)} ${day}`;
+  return date.slice(0, 4) === today(now).slice(0, 4) ? text : `${text}, ${year}`;
+}
+
+/** Today, Yesterday or a short date. */
+export function dayName(date: DateText, now: Date = new Date()): string {
+  if (date === today(now)) return 'Today';
+  if (date === periodRange('yesterday', now).from) return 'Yesterday';
+  return shortDate(date, now);
+}

@@ -1,7 +1,9 @@
 import { renameAccount } from '../accounts';
 import { renameCategory } from '../categories';
+import { dayName } from '../dates';
 import { updateEntry } from '../entries';
-import { displayPesos, formatPesos, parsePesos } from '../money';
+import { displayPesos, displayTyped, formatPesos, parsePesos, pressKey, typedPesos } from '../money';
+import { listHistory } from '../queries';
 import { type NamedEntry, openNamedLedger } from '../testing/named-ledger';
 
 let l: ReturnType<typeof openNamedLedger>;
@@ -155,4 +157,27 @@ test('reads and shows amounts as the owner writes them', () => {
   expect(['1,500', '99.5', ' ₱0.05 ', '20.'].map(parsePesos)).toEqual([150000, 9950, 5, 2000]);
   expect(['', '.', '1.234', '-5', 'abc'].map(parsePesos)).toEqual([null, null, null, null, null]);
   expect([145000, 9950].map(displayPesos)).toEqual(['₱1,450', '₱99.50']);
+});
+
+test('the keypad only builds valid amounts', () => {
+  const typed = (keys: string) => [...keys].reduce((t, k) => pressKey(t, k === '<' ? 'delete' : k), '');
+  expect(['0012', '1.234', '.5', '1..2', '12<3', '<'].map(typed)).toEqual(['12', '1.23', '0.5', '1.2', '13', '']);
+  expect(['', '1234.5', '1000000'].map(displayTyped)).toEqual(['₱0', '₱1,234.5', '₱1,000,000']);
+  expect([123450, 100000].map(typedPesos)).toEqual(['1234.50', '1000']);
+});
+
+test('history pages never cut a day short', () => {
+  for (const n of [1, 2, 3]) l.create(expense(`d${n}`, 10, [], { date: `2026-12-0${n}` }));
+  l.create(expense('d3b', 10, [], { date: '2026-12-03' }));
+  const page = listHistory(l.db, 1);
+  expect(page.days).toMatchObject([{ date: '2026-12-03', spent: 20 }]);
+  expect(page.days[0].entries).toHaveLength(2);
+  expect(page.more).toBe(true);
+  expect(listHistory(l.db, 50)).toMatchObject({ more: false, days: { length: 4 } });
+});
+
+test('names days in Philippine time', () => {
+  const now = new Date('2026-12-24T17:00:00Z');
+  expect(['2026-12-25', '2026-12-24', '2026-11-01', '2025-11-01'].map((d) => dayName(d, now)))
+    .toEqual(['Today', 'Yesterday', 'Nov 1', 'Nov 1, 2025']);
 });

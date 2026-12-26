@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
@@ -6,21 +6,16 @@ import type { Database } from '@/ledger/database';
 import { createEntry } from '@/ledger/entries';
 import { openNodeDatabase } from '@/ledger/testing/node-database';
 
+import { answer, choose, openTab, press, type } from './helpers/app';
+
 let mockDb: Database;
 jest.mock('@expo-google-fonts/onest', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-crypto', () => jest.requireActual('node:crypto'));
 jest.mock('@/ledger/expo-database', () => ({ openPhoneDatabase: () => mockDb }));
 
-const press = (name: string | RegExp) => act(async () => fireEvent.press(screen.getByRole('button', { name })));
-const type = (label: string, text: string) =>
-  act(async () => fireEvent.changeText(screen.getByLabelText(label), text));
-/** Presses a button in the last system dialog. */
-const answer = (text: string) =>
-  act(async () => jest.mocked(Alert.alert).mock.lastCall![2]!.find((b) => b.text === text)!.onPress!());
-
 async function addAccount(kind: string, name: string, start = '') {
   await press('Add an account');
-  await act(async () => fireEvent.press(screen.getByRole('radio', { name: kind })));
+  await choose(kind);
   await type('Name', name);
   if (start) await type(kind === 'Credit card' ? 'Amount you already owe' : 'Money in it now', start);
   await press('Save account');
@@ -102,7 +97,7 @@ test('the tabs and the Add entry button open their screens', async () => {
   await press('Back');
   const tabs = { History: 'History', Paydays: 'Paydays', Home: /Total money/ };
   for (const [name, header] of Object.entries(tabs)) {
-    await act(async () => fireEvent.press(screen.getByRole('tab', { name })));
+    await openTab(name);
     expect(screen.getByRole('header', { name: header })).toBeTruthy();
   }
   await press('Add entry');

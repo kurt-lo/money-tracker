@@ -1,5 +1,7 @@
 import type { AccountKind } from './accounts';
 import { type Database, first } from './database';
+import type { EntryInput, IncomeType, StartingInput, Tag } from './entries';
+import type { Source } from './tagging';
 
 export type Account = {
   id: string;
@@ -33,4 +35,127 @@ export function listCategories(db: Database): Category[] {
 
 export function moneySummary(db: Database): { totalMoney: number; cardDebt: number } {
   return first(db, 'select total_money as totalMoney, card_debt as cardDebt from money_summary')!;
+}
+
+export type IncomeSource = Source & { type: IncomeType | 'starting_balance'; accountName: string };
+
+/** Incomes with money left, oldest first. Money used by the expense being edited counts as left. */
+export function listSources(db: Database, editedExpenseId: string | null = null): IncomeSource[] {
+  return db.all<IncomeSource>(
+    `select * from (
+       select r.income_id as id, r.entry_date as date, r.created_at as createdAt,
+         r.income_type as type, a.name as accountName,
+         r.remaining + coalesce((
+           select amount from allocations where income_id = r.income_id and expense_id = ?
+         ), 0) as left
+       from income_remainders r join accounts a on a.id = r.account_id
+     ) where left > 0 order by date, createdAt, id`,
+    [editedExpenseId],
+  );
+}
+
+/** The account of the newest entry, to preselect in the next one. */
+export function lastUsedAccountId(db: Database): string | null {
+  const row = first<{ id: string }>(
+    db,
+    `select e.account_id as id from entries e join accounts a on a.id = e.account_id
+     where a.archived_at is null order by e.created_at desc, e.rowid desc limit 1`,
+  );
+  return row?.id ?? null;
+}
+
+type StoredEntry = {
+  id: string;
+  kind: 'income' | 'expense' | 'transfer' | 'starting_debt';
+  amount: number;
+  date: string;
+  note: string | null;
+  accountId: string;
+  toAccountId: string | null;
+  categoryId: string | null;
+  incomeType: IncomeType | 'starting_balance' | null;
+};
+
+const listTags = (db: Database, expenseId: string) =>
+  db.all<Tag>(
+    `select al.income_id as incomeId, al.amount from allocations al
+     join entries i on i.id = al.income_id
+     where al.expense_id = ? order by al.rowid`,
+    [expenseId],
+  );
+
+/** An entry in the form it is saved in, ready to edit. */
+export function getEntry(db: Database, id: string): EntryInput | StartingInput | null {
+  const e = first<StoredEntry>(
+    db,
+    `select id, kind, amount, entry_date as date, note, account_id as accountId,
+       to_account_id as toAccountId, category_id as categoryId, income_type as incomeType
+     from entries where id = ?`,
+    [id],
+  );
+  if (!e) return null;
+  const { amount, date, note, accountId } = e;
+  const common = { id, amount, date, note };
+  if (e.kind === 'starting_debt' || e.incomeType === 'starting_balance') return { ...common, kind: 'starting' };
+  if (e.kind === 'income') return { ...common, kind: 'income', accountId, incomeType: e.incomeType as IncomeType };
+  if (e.kind === 'expense') {
+    return { ...common, kind: 'expense', accountId, categoryId: e.categoryId!, tags: listTags(db, id) };
+  }
+  const fee = first<{ id: string; amount: number }>(
+    db, 'select id, amount from entries where parent_id = ?', [id]);
+  return {
+    ...common, kind: 'transfer', accountId, toAccountId: e.toAccountId!,
+    fee: fee ? { ...fee, tags: listTags(db, fee.id) } : null,
+  };
+}
+
+export type HistoryEntry = StoredEntry & {
+  parentId: string | null;
+  accountName: string;
+  toAccountName: string | null;
+  categoryName: string | null;
+  /** The incomes an expense came from. */
+  sources: (Pick<IncomeSource, 'type' | 'date' | 'accountName'> & { amount: number })[];
+};
+export type HistoryDay = { date: string; spent: number; entries: HistoryEntry[] };
+
+/** The newest entries, grouped by date. A day is never cut short, so there can be more than `limit`. */
+export function listHistory(db: Database, limit: number): { days: HistoryDay[]; more: boolean } {
+  const cutoff = first<{ date: string }>(
+    db, 'select entry_date as date from entries order by entry_date desc limit 1 offset ?', [limit - 1])?.date ?? '';
+  const entries = db.all<Omit<HistoryEntry, 'sources'>>(
+    `select e.id, e.kind, e.amount, e.entry_date as date, e.note, e.account_id as accountId,
+       e.to_account_id as toAccountId, e.category_id as categoryId, e.income_type as incomeType,
+       e.parent_id as parentId, a.name as accountName, t.name as toAccountName, c.name as categoryName
+     from entries e
+     join accounts a on a.id = e.account_id
+     left join accounts t on t.id = e.to_account_id
+     left join categories c on c.id = e.category_id
+     where e.entry_date >= ?
+     order by e.entry_date desc, e.created_at desc, e.rowid desc`,
+    [cutoff],
+  );
+  const sources = new Map<string, HistoryEntry['sources']>();
+  for (const { expenseId, ...source } of db.all<HistoryEntry['sources'][0] & { expenseId: string }>(
+    `select al.expense_id as expenseId, i.income_type as type, i.entry_date as date, a.name as accountName,
+       al.amount
+     from allocations al
+     join entries i on i.id = al.income_id
+     join accounts a on a.id = i.account_id
+     join entries e on e.id = al.expense_id
+     where e.entry_date >= ? order by al.rowid`,
+    [cutoff],
+  )) {
+    sources.set(expenseId, [...(sources.get(expenseId) ?? []), source]);
+  }
+
+  const days: HistoryDay[] = [];
+  for (const e of entries) {
+    if (days.at(-1)?.date !== e.date) days.push({ date: e.date, spent: 0, entries: [] });
+    const day = days.at(-1)!;
+    day.entries.push({ ...e, sources: sources.get(e.id) ?? [] });
+    if (e.kind === 'expense') day.spent += e.amount;
+  }
+  const more = first(db, 'select 1 from entries where entry_date < ? limit 1', [cutoff]) !== undefined;
+  return { days, more };
 }

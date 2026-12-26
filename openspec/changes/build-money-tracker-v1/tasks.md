@@ -29,11 +29,11 @@ Sections 1 to 7 are stage 1, and sections 8 to 10 are stage 2. The app is ready 
 
 ## 5. Entries and basic views
 
-- [ ] 5.1 Build expense entry with the preselected source and split proposal, and verify the 1,450 and 200 examples in the income-tracing spec
-- [ ] 5.2 Build income and transfer entry with fees, and verify balances, spending and unspent income after each
-- [ ] 5.3 Build a basic Home with total money, card debt and accounts, and verify it updates after each kind of entry
-- [ ] 5.4 Build a basic History list grouped by date, and verify the history spec scenario
-- [ ] 5.5 Build editing and deleting from History, and verify the editing and deleting scenarios
+- [x] 5.1 Build expense entry with the preselected source and split proposal, and verify the 1,450 and 200 examples in the income-tracing spec
+- [x] 5.2 Build income and transfer entry with fees, and verify balances, spending and unspent income after each
+- [x] 5.3 Build a basic Home with total money, card debt and accounts, and verify it updates after each kind of entry
+- [x] 5.4 Build a basic History list grouped by date, and verify the history spec scenario
+- [x] 5.5 Build editing and deleting from History, and verify the editing and deleting scenarios
 
 ## 6. Backup and restore
 

@@ -12,27 +12,37 @@ type Props = PropsWithChildren<{
   tab?: boolean;
 }>;
 
+/** Space around the content of a screen, clear of the status bar and menu bar. */
+export function usePageStyle(tab: boolean) {
+  const insets = useSafeAreaInsets();
+  return {
+    gap: 16,
+    paddingHorizontal: 20,
+    paddingTop: insets.top + 16,
+    paddingBottom: insets.bottom + (tab ? 112 : 24),
+  };
+}
+
+export function PageTitle({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <View className="min-h-[44px] flex-row items-center justify-between gap-4">
+      <Text accessibilityRole="header" className="shrink font-body-bold text-2xl text-ink">
+        {title}
+      </Text>
+      {action}
+    </View>
+  );
+}
+
 /** A scrolling screen, usually with a title. */
 export function Page({ title, action, tab = false, children }: Props) {
-  const insets = useSafeAreaInsets();
+  const style = usePageStyle(tab);
   return (
     <Screen>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          gap: 16,
-          paddingHorizontal: 20,
-          paddingTop: insets.top + 16,
-          paddingBottom: insets.bottom + (tab ? 112 : 24),
-        }}>
-        {title && (
-          <View className="min-h-[44px] flex-row items-center justify-between gap-4">
-            <Text accessibilityRole="header" className="shrink font-body-bold text-2xl text-ink">
-              {title}
-            </Text>
-            {action}
-          </View>
-        )}
+        contentContainerStyle={style}>
+        {title && <PageTitle title={title} action={action} />}
         {children}
       </ScrollView>
     </Screen>
