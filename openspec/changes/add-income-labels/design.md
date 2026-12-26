@@ -21,7 +21,7 @@
 
 ### Own labels are a table, and entries get an optional link to it
 
-A second migration adds `income_labels` (`id`, `name`, `name_key`, `archived_at`, `created_at`) and `entries.label_id`. An income with an own label is stored as `income_type = 'extra'` plus its `label_id`. Triggers refuse a label on anything else.
+A second migration adds `income_labels` (`id`, `name`, `name_key`, `archived_at`, `created_at`) and `entries.label_id`. An income with an own label is stored as `income_type = 'extra'` plus its `label_id`. A check on the new column refuses a label on anything else.
 
 - **Rebuild `entries` without the fixed types:** cleaner, but it copies every record and recreates its triggers and views, for no visible gain.
 - **Store the label as text in the note:** rejected because "freelance" and "raket" would be counted apart, and renaming would mean editing notes.
@@ -32,7 +32,7 @@ Salary, Bonus, Extra and "Starting balance" are not rows in the table. Creating 
 
 ### Expense labels are the existing categories
 
-The `categories` table, its code and its colors stay as they are. Only the wording in the app changes. Both forms share one "Add" control, which creates the label at once and selects it, so nothing typed is lost.
+The `categories` table and its colors stay as they are. The functions that add, rename and archive labels are shared by both sides, and the wording in the app changes. Both forms share one "Add" control, which creates the label at once and selects it, so nothing typed is lost.
 
 - **Merge both kinds into one table:** rejected because every expense would have to be rewritten, and a label could then be used on the wrong side.
 

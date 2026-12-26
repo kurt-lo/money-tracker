@@ -4,13 +4,14 @@ import { Text, View } from 'react-native';
 import { categoryColors } from '@/components/category-colors';
 import { CategoryTotals } from '@/components/category-totals';
 import { TextButton } from '@/components/controls';
-import { sourceLabel } from '@/components/entry-labels';
+import { incomeTitle } from '@/components/entry-labels';
 import { GlassCard } from '@/components/glass-card';
 import { useLedger } from '@/components/ledger-provider';
 import { Page } from '@/components/page';
 import { PartExpenseRow } from '@/components/part-expense-row';
 import { SpendingBar } from '@/components/spending-bar';
 import { displayPesos } from '@/ledger/money';
+import { incomeLabel } from '@/ledger/names';
 import { listPaidFor, listPaydays } from '@/ledger/paydays';
 import { listCategories } from '@/ledger/queries';
 
@@ -31,7 +32,7 @@ export default function PaydayTrace() {
   const expenses = listPaidFor(db, id);
 
   return (
-    <Page title={sourceLabel(payday)} action={back}>
+    <Page title={incomeTitle(payday)} action={back}>
       <View accessible className="rounded-3xl bg-accent p-5">
         <Text className="font-body-bold text-4xl text-white" adjustsFontSizeToFit numberOfLines={1}>
           {displayPesos(payday.left)}
@@ -65,6 +66,12 @@ export default function PaydayTrace() {
             ))}
           </GlassCard>
         </>
+      )}
+      {payday.type !== 'starting_balance' && (
+        <TextButton
+          label={`See all ${incomeLabel(payday)} income`}
+          onPress={() => router.push({ pathname: '/income-label', params: { id: payday.labelId ?? payday.type } })}
+        />
       )}
       <TextButton
         label="Change this income"

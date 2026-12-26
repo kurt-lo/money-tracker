@@ -110,7 +110,8 @@ test('search and filters work together and can be cleared', async () => {
   await type('Search', 'food');
   await press('Filters');
   await choose('GCash');
-  expect(shown()).toBe(1);
+  // The Food total and the lunch itself.
+  expect(shown()).toBe(2);
   expect(screen.getByRole('button', { name: /Lunch/ })).toBeTruthy();
   await choose('Bills');
   expect(screen.getByText('Nothing matched.')).toBeTruthy();

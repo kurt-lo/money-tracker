@@ -34,11 +34,13 @@ test('lists every entry with its sources, and its amounts match the ledger', () 
   l.account('GCash', 'ewallet');
   const entries: NamedEntry[] = [
     { id: 'pay', kind: 'income', type: 'salary', amount: 1500050, date: '2026-11-01', account: 'BPI' },
+    { id: 'job', kind: 'income', type: 'Freelance', amount: 100, date: '2026-11-02', account: 'BPI' },
     { id: 'move', kind: 'transfer', amount: 100000, date: '2026-12-01', account: 'BPI', to: 'GCash',
       fee: { id: 'fee', amount: 1500 } },
     { id: 'split', kind: 'expense', category: 'Food', amount: 50000, date: '2026-12-02', account: 'GCash',
       tags: [{ income: 'start:BPI', amount: 20000 }, { income: 'pay', amount: 10000 }] },
   ];
+  l.incomeLabel('Freelance');
   entries.forEach(l.create);
   const [, ...rows] = parse(createCsv(l.db));
   expect(rows).toHaveLength(l.count('entries'));
@@ -48,6 +50,8 @@ test('lists every entry with its sources, and its amounts match the ledger', () 
   ]);
   expect(rows.find((r) => r[1] === 'Transfer')!.slice(2, 6)).toEqual(['1000', '', 'BPI', 'GCash']);
   expect(rows.find((r) => r[3] === 'Salary')![2]).toBe('15000.50');
+  expect(parse(createCsv(l.db))[0][3]).toBe('Label');
+  expect(rows.find((r) => r[3] === 'Freelance')!.slice(0, 3)).toEqual(['2026-11-02', 'Income', '1']);
   const spent = rows.filter((r) => r[1] === 'Expense').reduce((sum, r) => sum + Number(r[2]) * 100, 0);
   expect(spent).toBe(l.totals().spent);
 });

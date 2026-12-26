@@ -10,7 +10,8 @@ export type IncomeType = 'salary' | 'bonus' | 'extra';
 type Common = { id: string; amount: number; date: string; note?: string | null };
 export type EntryInput = Common &
   (
-    | { kind: 'income'; accountId: string; incomeType: IncomeType }
+    /** An own label takes the place of the type. */
+    | { kind: 'income'; accountId: string; incomeType: IncomeType; labelId?: string | null }
     | { kind: 'expense'; accountId: string; categoryId: string; tags?: Tag[] }
     | { kind: 'transfer'; accountId: string; toAccountId: string; fee?: Fee | null }
   );
@@ -24,6 +25,7 @@ type EntryRow = {
   to_account_id: string | null;
   category_id: string | null;
   income_type: IncomeType | 'starting_balance' | null;
+  label_id: string | null;
   parent_id: string | null;
 };
 
@@ -46,14 +48,15 @@ const columns = (input: EntryInput) => ({
   accountId: input.accountId,
   toAccountId: input.kind === 'transfer' ? input.toAccountId : null,
   categoryId: input.kind === 'expense' ? input.categoryId : null,
-  incomeType: input.kind === 'income' ? input.incomeType : null,
+  incomeType: input.kind !== 'income' ? null : input.labelId ? 'extra' : input.incomeType,
+  labelId: (input.kind === 'income' && input.labelId) || null,
 });
 
-/** Checks the accounts and category. An old entry may keep one that was archived later. */
+/** Checks the accounts and label. An old entry may keep one that was archived later. */
 function checkChoices(db: Database, input: EntryInput, old?: EntryRow): void {
-  const { accountId, toAccountId, categoryId } = columns(input);
-  const kept = [old?.account_id, old?.to_account_id, old?.category_id];
-  const check = (table: 'accounts' | 'categories', word: string, id: string) => {
+  const { accountId, toAccountId, categoryId, incomeType, labelId } = columns(input);
+  const kept = [old?.account_id, old?.to_account_id, old?.category_id, old?.label_id];
+  const check = (table: 'accounts' | 'categories' | 'income_labels', word: string, id: string) => {
     const row = first<{ archived_at: string | null }>(
       db, `select archived_at from ${table} where id = ?`, [id]);
     if (!row) fail(`Choose ${word === 'account' ? 'an' : 'a'} ${word}.`);
@@ -64,10 +67,11 @@ function checkChoices(db: Database, input: EntryInput, old?: EntryRow): void {
     check('accounts', 'account', toAccountId);
     if (toAccountId === accountId) fail('Choose two different accounts.');
   }
-  if (categoryId !== null) check('categories', 'category', categoryId);
+  if (categoryId !== null) check('categories', 'label', categoryId);
+  if (labelId !== null) check('income_labels', 'label', labelId);
   if (input.kind === 'income') {
     // The type "starting balance" is only set when an account is created.
-    if (!['salary', 'bonus', 'extra'].includes(input.incomeType)) fail('Choose a type of income.');
+    if (!['salary', 'bonus', 'extra'].includes(incomeType!)) fail('Choose a label.');
     const account = first<{ kind: string }>(db, 'select kind from accounts where id = ?', [accountId]);
     if (account?.kind === 'credit_card') {
       fail('Income must be stored in a bank, e-wallet or cash account.');
@@ -139,10 +143,11 @@ export function createEntry(db: Database, input: EntryInput): 'created' | 'exist
     const c = columns(input);
     db.run(
       `insert into entries
-         (id, kind, amount, entry_date, note, account_id, to_account_id, category_id, income_type)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, kind, amount, entry_date, note, account_id, to_account_id, category_id, income_type,
+          label_id)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [input.id, input.kind, input.amount, input.date, note,
-        c.accountId, c.toAccountId, c.categoryId, c.incomeType],
+        c.accountId, c.toAccountId, c.categoryId, c.incomeType, c.labelId],
     );
     setDetails(db, input);
     return 'created';
@@ -175,9 +180,9 @@ export function updateEntry(db: Database, input: EntryInput | StartingInput): vo
       const c = columns(input);
       db.run(
         `update entries set amount = ?, entry_date = ?, note = ?,
-           account_id = ?, to_account_id = ?, category_id = ?, income_type = ?
+           account_id = ?, to_account_id = ?, category_id = ?, income_type = ?, label_id = ?
          where id = ?`,
-        [...base, c.accountId, c.toAccountId, c.categoryId, c.incomeType, old.id],
+        [...base, c.accountId, c.toAccountId, c.categoryId, c.incomeType, c.labelId, old.id],
       );
       setDetails(db, input);
     }

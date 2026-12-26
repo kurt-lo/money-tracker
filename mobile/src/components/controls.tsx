@@ -41,10 +41,12 @@ type ChoicesProps<T extends string> = {
   options: { value: T; label: string }[];
   selected: T | null;
   onSelect: (value: T) => void;
+  /** An extra pill at the end that does something else, such as Add. */
+  action?: ButtonProps;
 };
 
 /** A row of pills where one is selected. */
-export function Choices<T extends string>({ options, selected, onSelect }: ChoicesProps<T>) {
+export function Choices<T extends string>({ options, selected, onSelect, action }: ChoicesProps<T>) {
   return (
     <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
       {options.map(({ value, label }) => {
@@ -62,6 +64,14 @@ export function Choices<T extends string>({ options, selected, onSelect }: Choic
           </Pressable>
         );
       })}
+      {action && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={action.onPress}
+          className="min-h-[44px] justify-center rounded-full border border-dashed border-accent px-5 active:opacity-60">
+          <Text className="font-body-medium text-base text-accent">{action.label}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

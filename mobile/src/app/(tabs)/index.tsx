@@ -78,7 +78,7 @@ export default function Home() {
           <PrimaryButton label="Add an account" onPress={() => router.push('/account')} />
         </>
       )}
-      <SecondaryButton label="Accounts and categories" onPress={() => router.push('/manage')} />
+      <SecondaryButton label="Accounts and labels" onPress={() => router.push('/manage')} />
       <SecondaryButton label="Backup and restore" onPress={() => router.push('/backup')} />
     </Page>
   );

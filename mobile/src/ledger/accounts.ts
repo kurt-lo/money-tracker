@@ -1,7 +1,7 @@
 import { type Database, first, transaction } from './database';
 import { checkAmount } from './entries';
 import { fail } from './errors';
-import { comparable } from './names';
+import { builtInIncomeLabels, comparable } from './names';
 
 export type AccountKind = 'bank' | 'ewallet' | 'cash' | 'credit_card';
 export type NewAccount = {
@@ -12,18 +12,20 @@ export type NewAccount = {
   start?: { entryId: string; amount: number; date: string };
 };
 
-/** Checks a name and returns it trimmed. The account or category being renamed is left out. */
+/** Checks a name and returns it trimmed. The account or label being renamed is left out. */
 export function checkName(
-  db: Database, table: 'accounts' | 'categories', id: string, input: string,
+  db: Database, table: 'accounts' | 'categories' | 'income_labels', id: string, input: string,
 ): string {
-  const [word, limit] = table === 'accounts' ? ['account', 60] : ['category', 40];
+  const [word, limit] = table === 'accounts' ? ['account', 60] : ['label', 40];
   const name = input.trim();
   if (!name) fail('Enter a name.');
   if (name.length > Number(limit)) fail(`Keep the name to ${limit} characters or fewer.`);
   const taken = first(
     db, `select 1 from ${table} where name_key = ? and id <> ? and archived_at is null`,
     [comparable(name), id]);
-  if (taken) fail(`You already have ${word === 'account' ? 'an' : 'a'} ${word} with that name.`);
+  const builtIn = table === 'income_labels' &&
+    Object.values(builtInIncomeLabels).some((label) => comparable(label) === comparable(name));
+  if (taken || builtIn) fail(`You already have ${word === 'account' ? 'an' : 'a'} ${word} with that name.`);
   return name;
 }
 

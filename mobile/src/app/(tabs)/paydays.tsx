@@ -7,6 +7,7 @@ import { GlassCard } from '@/components/glass-card';
 import { useLedger } from '@/components/ledger-provider';
 import { Page } from '@/components/page';
 import { PaydayStrip } from '@/components/payday-strip';
+import { listLabelIncomes } from '@/components/income-labels';
 import { displayPesos } from '@/ledger/money';
 import { listPaydays, type Payday, untaggedTotal } from '@/ledger/paydays';
 import { listCategories } from '@/ledger/queries';
@@ -48,6 +49,24 @@ export default function Paydays() {
         </GlassCard>
       )}
       {group('Used up', paydays.filter((p) => p.left === 0).reverse())}
+      {paydays.length > 0 && (
+        <GlassCard>
+          <Text accessibilityRole="header" className="pb-1 font-body-semibold text-lg text-ink">
+            By label
+          </Text>
+          {listLabelIncomes(db)
+            .filter((l) => l.paydays.length > 0)
+            .map((l) => (
+              <Row
+                key={l.id}
+                title={l.name}
+                detail={`${displayPesos(l.left)} left`}
+                value={displayPesos(l.amount)}
+                onPress={() => router.push({ pathname: '/income-label', params: { id: l.id } })}
+              />
+            ))}
+        </GlassCard>
+      )}
     </Page>
   );
 }

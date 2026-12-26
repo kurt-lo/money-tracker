@@ -40,7 +40,7 @@ test('an expense comes from the oldest income with money left', async () => {
   await keys('250');
   expect(screen.getByRole('button', { name: /Came from.*Salary, Nov 1.*₱1,200 left/ })).toBeTruthy();
   await press('Save expense');
-  expect(screen.getByRole('alert')).toHaveTextContent('Choose a category.');
+  expect(screen.getByRole('alert')).toHaveTextContent('Choose a label.');
   await choose('Food');
   await press('Save expense');
   expect(mockLedger.left()).toEqual({ nov1: 120000, nov15: 700000 });

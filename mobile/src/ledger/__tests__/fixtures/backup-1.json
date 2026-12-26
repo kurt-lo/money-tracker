@@ -1,0 +1,398 @@
+{
+ "backup": {
+  "app": "money-tracker",
+  "format": 1,
+  "createdAt": "2026-12-26T09:24:08.827Z",
+  "accounts": [
+   {
+    "id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "name": "bpi",
+    "kind": "bank",
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.819Z"
+   },
+   {
+    "id": "230f35e8-983c-436c-91ec-698054f782d1",
+    "name": "cash",
+    "kind": "cash",
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.821Z"
+   },
+   {
+    "id": "591ad7fd-c3f4-43b6-b476-a8835cc9b144",
+    "name": "card",
+    "kind": "credit_card",
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.821Z"
+   },
+   {
+    "id": "33eb560e-f089-40a4-9025-3007bbcf68c6",
+    "name": "Old \"Niño\" wallet, 1",
+    "kind": "ewallet",
+    "archived_at": "2026-12-26T09:24:08.824Z",
+    "created_at": "2026-12-26T09:24:08.824Z"
+   },
+   {
+    "id": "2061d7eb-4565-437a-ba78-73344fe89f15",
+    "name": "Savings",
+    "kind": "bank",
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.825Z"
+   }
+  ],
+  "categories": [
+   {
+    "id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0001",
+    "name": "Food",
+    "is_default": 1,
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.818Z"
+   },
+   {
+    "id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0002",
+    "name": "Fare",
+    "is_default": 1,
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.818Z"
+   },
+   {
+    "id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0003",
+    "name": "Bills",
+    "is_default": 1,
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.818Z"
+   },
+   {
+    "id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0004",
+    "name": "Other",
+    "is_default": 1,
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.818Z"
+   },
+   {
+    "id": "3ca959be-8f8e-45ca-b9f2-81060a9bf8a7",
+    "name": "Health",
+    "is_default": 0,
+    "archived_at": "2026-12-26T09:24:08.824Z",
+    "created_at": "2026-12-26T09:24:08.825Z"
+   }
+  ],
+  "entries": [
+   {
+    "id": "eaa412d1-25fa-4d32-8288-70ed55233abf",
+    "kind": "income",
+    "amount": 100000,
+    "entry_date": "2026-10-01",
+    "note": null,
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "to_account_id": null,
+    "category_id": null,
+    "income_type": "starting_balance",
+    "parent_id": null,
+    "created_at": "2026-12-26T09:24:08.821Z"
+   },
+   {
+    "id": "23b09d6d-de51-4437-a8f5-d77a1c5580b3",
+    "kind": "starting_debt",
+    "amount": 250000,
+    "entry_date": "2026-10-01",
+    "note": null,
+    "account_id": "591ad7fd-c3f4-43b6-b476-a8835cc9b144",
+    "to_account_id": null,
+    "category_id": null,
+    "income_type": null,
+    "parent_id": null,
+    "created_at": "2026-12-26T09:24:08.821Z"
+   },
+   {
+    "id": "729a2df0-58df-48f6-a6ee-3a0bc6009329",
+    "kind": "income",
+    "amount": 1500000,
+    "entry_date": "2026-11-01",
+    "note": null,
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "to_account_id": null,
+    "category_id": null,
+    "income_type": "salary",
+    "parent_id": null,
+    "created_at": "2026-12-26T09:24:08.822Z"
+   },
+   {
+    "id": "6593c22e-d70c-4a8f-aab7-246853e09778",
+    "kind": "expense",
+    "amount": 48000,
+    "entry_date": "2026-12-24",
+    "note": null,
+    "account_id": "591ad7fd-c3f4-43b6-b476-a8835cc9b144",
+    "to_account_id": null,
+    "category_id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0001",
+    "income_type": null,
+    "parent_id": null,
+    "created_at": "2026-12-26T09:24:08.822Z"
+   },
+   {
+    "id": "010c628a-c65d-41c6-9fb4-c19174de013d",
+    "kind": "transfer",
+    "amount": 48000,
+    "entry_date": "2026-12-25",
+    "note": null,
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "to_account_id": "591ad7fd-c3f4-43b6-b476-a8835cc9b144",
+    "category_id": null,
+    "income_type": null,
+    "parent_id": null,
+    "created_at": "2026-12-26T09:24:08.822Z"
+   },
+   {
+    "id": "c7d1dca9-f4fb-4bc8-a98a-96668541c236",
+    "kind": "transfer",
+    "amount": 100000,
+    "entry_date": "2026-12-25",
+    "note": null,
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "to_account_id": "230f35e8-983c-436c-91ec-698054f782d1",
+    "category_id": null,
+    "income_type": null,
+    "parent_id": null,
+    "created_at": "2026-12-26T09:24:08.822Z"
+   },
+   {
+    "id": "23925d50-9611-42dc-962e-17bd1a2834a1",
+    "kind": "expense",
+    "amount": 1500,
+    "entry_date": "2026-12-25",
+    "note": "Transfer fee",
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "to_account_id": null,
+    "category_id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0004",
+    "income_type": null,
+    "parent_id": "c7d1dca9-f4fb-4bc8-a98a-96668541c236",
+    "created_at": "2026-12-26T09:24:08.823Z"
+   },
+   {
+    "id": "d19fcd1f-e304-472e-915c-ea34a979eee8",
+    "kind": "expense",
+    "amount": 50000,
+    "entry_date": "2026-12-25",
+    "note": null,
+    "account_id": "230f35e8-983c-436c-91ec-698054f782d1",
+    "to_account_id": null,
+    "category_id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0001",
+    "income_type": null,
+    "parent_id": null,
+    "created_at": "2026-12-26T09:24:08.823Z"
+   },
+   {
+    "id": "29bd1fd6-0021-4d90-ab37-e8f37cf031bc",
+    "kind": "expense",
+    "amount": 2000,
+    "entry_date": "2026-12-25",
+    "note": null,
+    "account_id": "230f35e8-983c-436c-91ec-698054f782d1",
+    "to_account_id": null,
+    "category_id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0002",
+    "income_type": null,
+    "parent_id": null,
+    "created_at": "2026-12-26T09:24:08.824Z"
+   },
+   {
+    "id": "399ba1bf-7d8f-481e-b8e1-8bb8b44d7f5b",
+    "kind": "income",
+    "amount": 1,
+    "entry_date": "2026-12-26",
+    "note": "=1+1,\n\"₱\" 🎉",
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "to_account_id": null,
+    "category_id": null,
+    "income_type": "bonus",
+    "parent_id": null,
+    "created_at": "2026-12-26T09:24:08.825Z"
+   },
+   {
+    "id": "a907cd17-6d85-42ad-bd18-28fea9bd2def",
+    "kind": "income",
+    "amount": 12345,
+    "entry_date": "2026-10-01",
+    "note": null,
+    "account_id": "2061d7eb-4565-437a-ba78-73344fe89f15",
+    "to_account_id": null,
+    "category_id": null,
+    "income_type": "starting_balance",
+    "parent_id": null,
+    "created_at": "2026-12-26T09:24:08.825Z"
+   }
+  ],
+  "allocations": [
+   {
+    "expense_id": "6593c22e-d70c-4a8f-aab7-246853e09778",
+    "income_id": "729a2df0-58df-48f6-a6ee-3a0bc6009329",
+    "amount": 48000
+   },
+   {
+    "expense_id": "23925d50-9611-42dc-962e-17bd1a2834a1",
+    "income_id": "729a2df0-58df-48f6-a6ee-3a0bc6009329",
+    "amount": 1500
+   },
+   {
+    "expense_id": "d19fcd1f-e304-472e-915c-ea34a979eee8",
+    "income_id": "eaa412d1-25fa-4d32-8288-70ed55233abf",
+    "amount": 20000
+   },
+   {
+    "expense_id": "d19fcd1f-e304-472e-915c-ea34a979eee8",
+    "income_id": "729a2df0-58df-48f6-a6ee-3a0bc6009329",
+    "amount": 30000
+   }
+  ]
+ },
+ "expected": {
+  "account_balances": [
+   {
+    "account_id": "2061d7eb-4565-437a-ba78-73344fe89f15",
+    "name": "Savings",
+    "kind": "bank",
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.825Z",
+    "balance": 12345
+   },
+   {
+    "account_id": "230f35e8-983c-436c-91ec-698054f782d1",
+    "name": "cash",
+    "kind": "cash",
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.821Z",
+    "balance": 48000
+   },
+   {
+    "account_id": "33eb560e-f089-40a4-9025-3007bbcf68c6",
+    "name": "Old \"Niño\" wallet, 1",
+    "kind": "ewallet",
+    "archived_at": "2026-12-26T09:24:08.824Z",
+    "created_at": "2026-12-26T09:24:08.824Z",
+    "balance": 0
+   },
+   {
+    "account_id": "591ad7fd-c3f4-43b6-b476-a8835cc9b144",
+    "name": "card",
+    "kind": "credit_card",
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.821Z",
+    "balance": -250000
+   },
+   {
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "name": "bpi",
+    "kind": "bank",
+    "archived_at": null,
+    "created_at": "2026-12-26T09:24:08.819Z",
+    "balance": 1450501
+   }
+  ],
+  "income_remainders": [
+   {
+    "income_id": "eaa412d1-25fa-4d32-8288-70ed55233abf",
+    "income_type": "starting_balance",
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "entry_date": "2026-10-01",
+    "note": null,
+    "created_at": "2026-12-26T09:24:08.821Z",
+    "amount": 100000,
+    "spent": 20000,
+    "remaining": 80000
+   },
+   {
+    "income_id": "729a2df0-58df-48f6-a6ee-3a0bc6009329",
+    "income_type": "salary",
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "entry_date": "2026-11-01",
+    "note": null,
+    "created_at": "2026-12-26T09:24:08.822Z",
+    "amount": 1500000,
+    "spent": 79500,
+    "remaining": 1420500
+   },
+   {
+    "income_id": "399ba1bf-7d8f-481e-b8e1-8bb8b44d7f5b",
+    "income_type": "bonus",
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "entry_date": "2026-12-26",
+    "note": "=1+1,\n\"₱\" 🎉",
+    "created_at": "2026-12-26T09:24:08.825Z",
+    "amount": 1,
+    "spent": 0,
+    "remaining": 1
+   },
+   {
+    "income_id": "a907cd17-6d85-42ad-bd18-28fea9bd2def",
+    "income_type": "starting_balance",
+    "account_id": "2061d7eb-4565-437a-ba78-73344fe89f15",
+    "entry_date": "2026-10-01",
+    "note": null,
+    "created_at": "2026-12-26T09:24:08.825Z",
+    "amount": 12345,
+    "spent": 0,
+    "remaining": 12345
+   }
+  ],
+  "income_trace": [
+   {
+    "income_id": "729a2df0-58df-48f6-a6ee-3a0bc6009329",
+    "expense_id": "6593c22e-d70c-4a8f-aab7-246853e09778",
+    "tagged_amount": 48000,
+    "expense_amount": 48000,
+    "entry_date": "2026-12-24",
+    "note": null,
+    "account_id": "591ad7fd-c3f4-43b6-b476-a8835cc9b144",
+    "category_id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0001",
+    "created_at": "2026-12-26T09:24:08.822Z"
+   },
+   {
+    "income_id": "729a2df0-58df-48f6-a6ee-3a0bc6009329",
+    "expense_id": "23925d50-9611-42dc-962e-17bd1a2834a1",
+    "tagged_amount": 1500,
+    "expense_amount": 1500,
+    "entry_date": "2026-12-25",
+    "note": "Transfer fee",
+    "account_id": "d16740f6-a9ba-4340-bdc4-14eaa39df803",
+    "category_id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0004",
+    "created_at": "2026-12-26T09:24:08.823Z"
+   },
+   {
+    "income_id": "eaa412d1-25fa-4d32-8288-70ed55233abf",
+    "expense_id": "d19fcd1f-e304-472e-915c-ea34a979eee8",
+    "tagged_amount": 20000,
+    "expense_amount": 50000,
+    "entry_date": "2026-12-25",
+    "note": null,
+    "account_id": "230f35e8-983c-436c-91ec-698054f782d1",
+    "category_id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0001",
+    "created_at": "2026-12-26T09:24:08.823Z"
+   },
+   {
+    "income_id": "729a2df0-58df-48f6-a6ee-3a0bc6009329",
+    "expense_id": "d19fcd1f-e304-472e-915c-ea34a979eee8",
+    "tagged_amount": 30000,
+    "expense_amount": 50000,
+    "entry_date": "2026-12-25",
+    "note": null,
+    "account_id": "230f35e8-983c-436c-91ec-698054f782d1",
+    "category_id": "7d1f3c52-0c1e-4a57-9a43-6f0b5c1e0001",
+    "created_at": "2026-12-26T09:24:08.823Z"
+   }
+  ],
+  "untagged_expenses": [
+   {
+    "expense_id": "29bd1fd6-0021-4d90-ab37-e8f37cf031bc",
+    "entry_date": "2026-12-25",
+    "expense_amount": 2000,
+    "untagged_amount": 2000
+   }
+  ],
+  "money_summary": [
+   {
+    "total_money": 1510846,
+    "card_debt": 250000
+   }
+  ]
+ }
+}

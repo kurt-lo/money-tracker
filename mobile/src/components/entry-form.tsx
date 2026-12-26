@@ -9,15 +9,16 @@ import {
 import { incomeTypes, sourceLabel } from '@/components/entry-labels';
 import { GlassCard } from '@/components/glass-card';
 import { Keypad } from '@/components/keypad';
+import { LabelChoices } from '@/components/label-choices';
 import { useLedger } from '@/components/ledger-provider';
 import { Page } from '@/components/page';
 import { pickDate } from '@/components/pick-date';
 import { dayName, today } from '@/ledger/dates';
 import {
-  createEntry, deleteEntry, type EntryInput, type IncomeType, type StartingInput, type Tag, updateEntry,
+  createEntry, deleteEntry, type EntryInput, type StartingInput, type Tag, updateEntry,
 } from '@/ledger/entries';
 import { displayPesos, displayTyped, parsePesos, pressKey, typedPesos } from '@/ledger/money';
-import { lastUsedAccountId, listAccounts, listCategories, listSources } from '@/ledger/queries';
+import { lastUsedAccountId, listAccounts, listCategories, listIncomeLabels, listSources } from '@/ledger/queries';
 import { type SourceChoice, tagsFor } from '@/ledger/tagging';
 
 type Kind = EntryInput['kind'];
@@ -83,7 +84,9 @@ export function EntryForm({ entry }: { entry?: EntryInput | StartingInput }) {
   const [accountId, setAccountId] = useState(() => old?.accountId ?? lastUsedAccountId(db));
   const [toId, setToId] = useState(old?.kind === 'transfer' ? old.toAccountId : null);
   const [categoryId, setCategoryId] = useState(old?.kind === 'expense' ? old.categoryId : null);
-  const [incomeType, setIncomeType] = useState<IncomeType>(old?.kind === 'income' ? old.incomeType : 'salary');
+  // A built-in type, or the ID of an own label.
+  const [incomeLabelId, setIncomeLabelId] = useState<string>(
+    old?.kind === 'income' ? (old.labelId ?? old.incomeType) : 'salary');
   const [fee, setFee] = useState(oldFee ? typedPesos(oldFee.amount) : '');
   const [choice, setChoice] = useState<SourceChoice>(oldTagged ? oldChoice(oldTagged.tags) : { kind: 'suggested' });
   const [choiceChanged, setChoiceChanged] = useState(false);
@@ -101,6 +104,11 @@ export function EntryForm({ entry }: { entry?: EntryInput | StartingInput }) {
   const categories = listCategories(db).filter(
     (c) => !c.archived || (old?.kind === 'expense' && c.id === old.categoryId),
   );
+
+  const incomeLabels = listIncomeLabels(db).filter(
+    (l) => !l.archived || (old?.kind === 'income' && l.id === old.labelId),
+  );
+  const incomeType = incomeTypes.find((t) => t.value === incomeLabelId)?.value;
 
   const amount = parsePesos(typed) ?? 0;
   const feeAmount = fee.trim() ? parsePesos(fee) : 0;
@@ -131,10 +139,10 @@ export function EntryForm({ entry }: { entry?: EntryInput | StartingInput }) {
     const common = { id: ids.entry, amount, date, note };
     if (starting) return finish(save((d) => updateEntry(d, { ...common, kind: 'starting' })));
     if (kind === 'transfer' && feeAmount === null) return setProblem(badAmount);
-    // An empty choice is refused by the ledger with a message such as "Choose a category."
+    // An empty choice is refused by the ledger with a message such as "Choose a label."
     const from = account?.id ?? '';
     const input: EntryInput =
-      kind === 'income' ? { ...common, kind, accountId: from, incomeType }
+      kind === 'income' ? { ...common, kind, accountId: from, incomeType: incomeType ?? 'extra', labelId: incomeType ? null : incomeLabelId }
       : kind === 'expense' ? { ...common, kind, accountId: from, categoryId: categoryId ?? '', tags }
       : {
           ...common, kind, accountId: from, toAccountId: to?.id ?? '',
@@ -193,14 +201,22 @@ export function EntryForm({ entry }: { entry?: EntryInput | StartingInput }) {
       </Text>
 
       {!starting && kind === 'expense' && (
-        <Choices
+        <LabelChoices
+          key="expense"
+          side="expense"
           options={categories.map((c) => ({ value: c.id, label: c.name }))}
           selected={categoryId}
           onSelect={setCategoryId}
         />
       )}
       {!starting && kind === 'income' && (
-        <Choices options={[...incomeTypes]} selected={incomeType} onSelect={setIncomeType} />
+        <LabelChoices
+          key="income"
+          side="income"
+          options={[...incomeTypes, ...incomeLabels.map((l) => ({ value: l.id, label: l.name }))]}
+          selected={incomeLabelId}
+          onSelect={setIncomeLabelId}
+        />
       )}
 
       <GlassCard className="py-2">

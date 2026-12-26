@@ -27,6 +27,15 @@ Restoring **replaces every record in the app**. To keep what is there now, make 
 
 If the file is damaged or is not a backup, the app says so and changes nothing. If it was made by a newer version of the app, update the app first.
 
+## Which versions can open a backup
+
+| Backup made by | Opens in 1.0.0 | Opens in 1.1.0 |
+| --- | --- | --- |
+| 1.0.0 | Yes | Yes. Every income keeps its label: Salary, Bonus or Extra. |
+| 1.1.0 | No. The app asks you to update. | Yes, with your own labels. |
+
+To return to 1.0.0 you need a backup that 1.0.0 made, so make one before you update.
+
 ## Download a spreadsheet
 
 On the same screen, **Share a spreadsheet** or **Save a spreadsheet to a folder** makes a CSV file that opens in Excel or Google Sheets. It lists every entry, but it cannot be restored, so it does not replace a backup.

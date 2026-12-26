@@ -39,7 +39,7 @@ export function toHistoryFilter({ period, dates, accountId, categoryId, search }
 
 type Props = { filters: Filters; onChange: (filters: Filters) => void };
 
-/** Search and the usual periods, with more periods, accounts and categories under Filters. */
+/** Search and the usual periods, with more periods, accounts and labels under Filters. */
 export function HistoryFilters({ filters, onChange }: Props) {
   const { db } = useLedger();
   const [open, setOpen] = useState(false);
@@ -65,7 +65,7 @@ export function HistoryFilters({ filters, onChange }: Props) {
     <View className="gap-3">
       <TextField
         label="Search"
-        placeholder="Notes, categories, accounts"
+        placeholder="Notes, labels, accounts"
         autoCorrect={false}
         returnKeyType="search"
         value={filters.search}
@@ -96,9 +96,9 @@ export function HistoryFilters({ filters, onChange }: Props) {
             selected={filters.accountId}
             onSelect={(accountId) => set({ accountId })}
           />
-          <Text className="font-body-medium text-base text-ink">Category</Text>
+          <Text className="font-body-medium text-base text-ink">Expense label</Text>
           <Choices
-            options={options('All categories', categories)}
+            options={options('All expense labels', categories)}
             selected={filters.categoryId}
             onSelect={(categoryId) => set({ categoryId })}
           />

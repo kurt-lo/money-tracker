@@ -4,7 +4,7 @@ import type { IncomeSource } from './queries';
 export type CategoryTotal = { categoryId: string; name: string; amount: number };
 /** An income with what was spent from it. `left` plus the category totals is always `amount`. */
 export type Payday = IncomeSource & {
-  note: string | null;
+  labelId: string | null;
   amount: number;
   spent: number;
   categories: CategoryTotal[];
@@ -35,8 +35,9 @@ export function listPaydays(db: Database): Payday[] {
   return db
     .all<Omit<Payday, 'categories'>>(
       `select r.income_id as id, r.entry_date as date, r.created_at as createdAt, r.income_type as type,
-         r.note, a.name as accountName, r.amount, r.spent, r.remaining as left
+         e.label_id as labelId, l.name as labelName, r.note, a.name as accountName, r.amount, r.spent, r.remaining as left
        from income_remainders r join accounts a on a.id = r.account_id
+       join entries e on e.id = r.income_id left join income_labels l on l.id = e.label_id
        order by r.entry_date, r.created_at, r.income_id`,
     )
     .map((p) => ({ ...p, categories: totals.get(p.id) ?? [] }));
@@ -67,4 +68,45 @@ export function listUntagged(db: Database): PartExpense[] {
 
 export function untaggedTotal(db: Database): number {
   return first<{ n: number }>(db, 'select coalesce(sum(untagged_amount), 0) as n from untagged_expenses')!.n;
+}
+
+/** What several incomes add up to, such as every income with one label. */
+export function addPaydays(paydays: Payday[]): Pick<Payday, 'amount' | 'spent' | 'left' | 'categories'> {
+  const sum = (key: 'amount' | 'spent' | 'left') => paydays.reduce((total, p) => total + p[key], 0);
+  const categories = new Map<string, CategoryTotal>();
+  for (const c of paydays.flatMap((p) => p.categories)) {
+    categories.set(c.categoryId, { ...c, amount: c.amount + (categories.get(c.categoryId)?.amount ?? 0) });
+  }
+  return {
+    amount: sum('amount'), spent: sum('spent'), left: sum('left'),
+    categories: [...categories.values()].sort((a, b) => b.amount - a.amount),
+  };
+}
+
+export type ExpenseLabelTrace = {
+  spent: number;
+  untagged: number;
+  /** The incomes that paid for it, newest first. */
+  incomes: { payday: Payday; amount: number }[];
+  expenses: PartExpense[];
+};
+
+/** What was spent with one expense label, and which incomes paid for it. */
+export function traceExpenseLabel(db: Database, categoryId: string): ExpenseLabelTrace {
+  const expenses = db.all<PartExpense>(
+    `select ${expenseColumns}, e.amount as part from entries e ${expenseJoins}
+     where e.category_id = ? ${newestFirst}`,
+    [categoryId],
+  );
+  const incomes = listPaydays(db).reverse().flatMap((payday) => {
+    const amount = payday.categories.find((c) => c.categoryId === categoryId)?.amount;
+    return amount ? [{ payday, amount }] : [];
+  });
+  const { untagged } = first<{ untagged: number }>(
+    db,
+    `select coalesce(sum(u.untagged_amount), 0) as untagged
+     from untagged_expenses u join entries e on e.id = u.expense_id where e.category_id = ?`,
+    [categoryId],
+  )!;
+  return { spent: expenses.reduce((sum, e) => sum + e.amount, 0), untagged, incomes, expenses };
 }

@@ -3,6 +3,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import old from './fixtures/backup-1.json';
+import { comparable } from '../names';
 import { migrations } from '../migrations';
 import { openNamedLedger } from '../testing/named-ledger';
 import { openNodeDatabase } from '../testing/node-database';
@@ -11,6 +13,7 @@ const l = openNamedLedger();
 l.account('bpi', 'bank');
 l.account('gcash', 'ewallet');
 l.account('card', 'credit_card');
+l.incomeLabel('Gift');
 
 // Written straight to the table, so only the database's own rules can stop these.
 const insert = (fields: Record<string, string | number>) => {
@@ -35,6 +38,9 @@ test.each<[string, Record<string, string | number>]>([
   ['transfer to the same account', { kind: 'transfer', to_account_id: l.id('bpi') }],
   ['transfer with a category', { kind: 'transfer', to_account_id: l.id('gcash'), category_id: Food }],
   ['starting debt on a bank account', { kind: 'starting_debt' }],
+  ['an expense with an income label', { kind: 'expense', category_id: Food, label_id: l.id('label:Gift') }],
+  ['a salary with an own label', { ...salary, label_id: l.id('label:Gift') }],
+  ['a label that does not exist', { kind: 'income', income_type: 'extra', label_id: 'missing' }],
   ['unknown kind', { kind: 'gift' }],
   ['zero amount', { ...salary, amount: 0 }],
   ['negative amount', { ...salary, amount: -1 }],
@@ -48,6 +54,7 @@ test.each<[string, Record<string, string | number>]>([
 
 test('accepts a valid entry of each kind', () => {
   insert({ ...salary, id: 'pay' });
+  insert({ kind: 'income', income_type: 'extra', label_id: l.id('label:Gift') });
   insert({ kind: 'expense', category_id: Food });
   insert({ kind: 'transfer', to_account_id: l.id('gcash'), id: 'move' });
   insert({ kind: 'starting_debt', account_id: l.id('card') });
@@ -69,6 +76,31 @@ describe('migrations', () => {
     expect(after.all('select balance from account_balances')).toEqual([{ balance: 500 }]);
     expect(after.all('select count(*) as n from categories')).toEqual([{ n: 4 }]);
     expect(after.all('pragma user_version')).toEqual([{ user_version: migrations.length }]);
+    after.close();
+  });
+
+  test('records from version 1.0.0 are unchanged by the update', () => {
+    const file = join(dir, 'version-1.db');
+    const before = openNodeDatabase(file, migrations.slice(0, 2));
+    before.run('delete from categories');
+    for (const table of ['accounts', 'categories', 'entries', 'allocations'] as const) {
+      const rows: Record<string, string | number | null>[] = old.backup[table];
+      const ordered = [...rows.filter((r) => !r.parent_id), ...rows.filter((r) => r.parent_id)];
+      for (const row of ordered) {
+        const full = 'name' in row ? { ...row, name_key: comparable(String(row.name)) } : row;
+        const keys = Object.keys(full);
+        before.run(`insert into ${table} (${keys}) values (${keys.map(() => '?')})`, Object.values(full));
+      }
+    }
+    const read = (db: typeof before) =>
+      [...Object.keys(old.expected), 'accounts', 'categories', 'allocations'].map((t) => db.all(`select * from ${t}`));
+    const entries = before.all<object>('select * from entries');
+    const saved = read(before);
+    before.close();
+    const after = openNodeDatabase(file);
+    expect(entries).toHaveLength(11);
+    expect(after.all('select * from entries')).toEqual(entries.map((e) => ({ ...e, label_id: null })));
+    expect(read(after)).toEqual(saved);
     after.close();
   });
 

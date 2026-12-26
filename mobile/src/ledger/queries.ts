@@ -2,7 +2,7 @@ import type { AccountKind } from './accounts';
 import { type Database, first } from './database';
 import type { DateRange } from './dates';
 import type { EntryInput, IncomeType, StartingInput, Tag } from './entries';
-import { comparable } from './names';
+import { comparable, incomeLabel } from './names';
 import type { Source } from './tagging';
 
 export type Account = {
@@ -14,6 +14,9 @@ export type Account = {
   balance: number;
 };
 export type Category = { id: string; name: string; isDefault: boolean; archived: boolean };
+
+/** A label the owner made for income. */
+export type IncomeLabel = { id: string; name: string; archived: boolean };
 
 type Flags<T> = Omit<T, 'archived' | 'isDefault'> & { archived: number; isDefault: number };
 
@@ -35,22 +38,36 @@ export function listCategories(db: Database): Category[] {
     .map((c) => ({ ...c, isDefault: c.isDefault === 1, archived: c.archived === 1 }));
 }
 
+export function listIncomeLabels(db: Database): IncomeLabel[] {
+  return db
+    .all<Omit<IncomeLabel, 'archived'> & { archived: number }>(
+      'select id, name, archived_at is not null as archived from income_labels order by created_at, id',
+    )
+    .map((l) => ({ ...l, archived: l.archived === 1 }));
+}
+
 export function moneySummary(db: Database): { totalMoney: number; cardDebt: number } {
   return first(db, 'select total_money as totalMoney, card_debt as cardDebt from money_summary')!;
 }
 
-export type IncomeSource = Source & { type: IncomeType | 'starting_balance'; accountName: string };
+export type IncomeSource = Source & {
+  type: IncomeType | 'starting_balance';
+  labelName: string | null;
+  note: string | null;
+  accountName: string;
+};
 
 /** Incomes with money left, oldest first. Money used by the expense being edited counts as left. */
 export function listSources(db: Database, editedExpenseId: string | null = null): IncomeSource[] {
   return db.all<IncomeSource>(
     `select * from (
        select r.income_id as id, r.entry_date as date, r.created_at as createdAt,
-         r.income_type as type, a.name as accountName,
+         r.income_type as type, l.name as labelName, r.note, a.name as accountName,
          r.remaining + coalesce((
            select amount from allocations where income_id = r.income_id and expense_id = ?
          ), 0) as left
        from income_remainders r join accounts a on a.id = r.account_id
+       join entries e on e.id = r.income_id left join income_labels l on l.id = e.label_id
      ) where left > 0 order by date, createdAt, id`,
     [editedExpenseId],
   );
@@ -76,6 +93,7 @@ type StoredEntry = {
   toAccountId: string | null;
   categoryId: string | null;
   incomeType: IncomeType | 'starting_balance' | null;
+  labelId: string | null;
 };
 
 const listTags = (db: Database, expenseId: string) =>
@@ -91,7 +109,7 @@ export function getEntry(db: Database, id: string): EntryInput | StartingInput |
   const e = first<StoredEntry>(
     db,
     `select id, kind, amount, entry_date as date, note, account_id as accountId,
-       to_account_id as toAccountId, category_id as categoryId, income_type as incomeType
+       to_account_id as toAccountId, category_id as categoryId, income_type as incomeType, label_id as labelId
      from entries where id = ?`,
     [id],
   );
@@ -99,7 +117,7 @@ export function getEntry(db: Database, id: string): EntryInput | StartingInput |
   const { amount, date, note, accountId } = e;
   const common = { id, amount, date, note };
   if (e.kind === 'starting_debt' || e.incomeType === 'starting_balance') return { ...common, kind: 'starting' };
-  if (e.kind === 'income') return { ...common, kind: 'income', accountId, incomeType: e.incomeType as IncomeType };
+  if (e.kind === 'income') return { ...common, kind: 'income', accountId, incomeType: e.incomeType as IncomeType, labelId: e.labelId };
   if (e.kind === 'expense') {
     return { ...common, kind: 'expense', accountId, categoryId: e.categoryId!, tags: listTags(db, id) };
   }
@@ -112,12 +130,13 @@ export function getEntry(db: Database, id: string): EntryInput | StartingInput |
 }
 
 export type HistoryEntry = StoredEntry & {
+  labelName: string | null;
   parentId: string | null;
   accountName: string;
   toAccountName: string | null;
   categoryName: string | null;
   /** The incomes an expense came from. */
-  sources: (Pick<IncomeSource, 'type' | 'date' | 'accountName'> & { amount: number })[];
+  sources: (Pick<IncomeSource, 'type' | 'labelName' | 'date' | 'note' | 'accountName'> & { amount: number })[];
 };
 export type HistoryDay = { date: string; spent: number; entries: HistoryEntry[] };
 
@@ -146,12 +165,12 @@ function where({ range, accountId, categoryId }: HistoryFilter): { sql: string; 
   return { sql: sql.join(' and '), params };
 }
 
-/** Whether every searched word is in the note, category, income type or account names. */
+/** Whether every searched word is in the note, label or account names. */
 function matches(e: Omit<HistoryEntry, 'sources'>, search: string): boolean {
-  const kind = e.kind === 'transfer' || e.kind === 'starting_debt' ? e.kind : null;
+  const label = e.incomeType ? incomeLabel({ type: e.incomeType, labelName: e.labelName })
+    : e.kind === 'expense' ? null : e.kind.replace('_', ' ');
   const text = comparable(
-    [e.note, e.categoryName, e.incomeType ?? kind, e.accountName, e.toAccountName]
-      .filter(Boolean).join('\n').replaceAll('_', ' '),
+    [e.note, e.categoryName, label, e.accountName, e.toAccountName].filter(Boolean).join('\n'),
   );
   return comparable(search).split(/\s+/).every((word) => text.includes(word));
 }
@@ -168,11 +187,13 @@ export function listHistory(
   const entries = db.all<Omit<HistoryEntry, 'sources'>>(
     `select e.id, e.kind, e.amount, e.entry_date as date, e.note, e.account_id as accountId,
        e.to_account_id as toAccountId, e.category_id as categoryId, e.income_type as incomeType,
-       e.parent_id as parentId, a.name as accountName, t.name as toAccountName, c.name as categoryName
+       e.label_id as labelId, l.name as labelName, e.parent_id as parentId,
+       a.name as accountName, t.name as toAccountName, c.name as categoryName
      from entries e
      join accounts a on a.id = e.account_id
      left join accounts t on t.id = e.to_account_id
      left join categories c on c.id = e.category_id
+     left join income_labels l on l.id = e.label_id
      where ${sql} and e.entry_date >= ?
      order by e.entry_date desc, e.created_at desc, e.rowid desc`,
     [...params, cutoff],
@@ -181,11 +202,12 @@ export function listHistory(
 
   const sources = new Map<string, HistoryEntry['sources']>();
   for (const { expenseId, ...source } of db.all<HistoryEntry['sources'][0] & { expenseId: string }>(
-    `select al.expense_id as expenseId, i.income_type as type, i.entry_date as date, a.name as accountName,
-       al.amount
+    `select al.expense_id as expenseId, i.income_type as type, l.name as labelName, i.entry_date as date,
+       i.note, a.name as accountName, al.amount
      from allocations al
      join entries i on i.id = al.income_id
      join accounts a on a.id = i.account_id
+     left join income_labels l on l.id = i.label_id
      join entries e on e.id = al.expense_id
      where e.entry_date >= ? order by al.rowid`,
     [shown.at(-1)?.date ?? '9999'],

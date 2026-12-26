@@ -1,11 +1,11 @@
 import type { Database } from './database';
 import { today } from './dates';
 import { typedPesos } from './money';
+import { incomeLabel } from './names';
 import { type HistoryEntry, listHistory } from './queries';
 
 const types = { income: 'Income', expense: 'Expense', transfer: 'Transfer', starting_debt: 'Starting debt' };
-const incomeTypes = { salary: 'Salary', bonus: 'Bonus', extra: 'Extra', starting_balance: 'Starting balance' };
-const columns = ['Date', 'Type', 'Amount', 'Category', 'Account', 'To account', 'Came from', 'Untagged', 'Note'];
+const columns = ['Date', 'Type', 'Amount', 'Label', 'Account', 'To account', 'Came from', 'Untagged', 'Note'];
 
 /** One cell. A spreadsheet runs text that starts like a formula, so that gets an apostrophe in front. */
 function cell(text: string): string {
@@ -15,12 +15,12 @@ function cell(text: string): string {
 
 function row(e: HistoryEntry): string[] {
   const tagged = e.sources.reduce((sum, s) => sum + s.amount, 0);
-  const from = e.sources.map((s) => `${incomeTypes[s.type]} ${s.date} ${s.accountName}: ${typedPesos(s.amount)}`);
+  const from = e.sources.map((s) => `${incomeLabel(s)} ${s.date} ${s.accountName}: ${typedPesos(s.amount)}`);
   return [
     e.date,
     types[e.kind],
     typedPesos(e.amount),
-    e.categoryName ?? (e.incomeType ? incomeTypes[e.incomeType] : ''),
+    e.categoryName ?? (e.incomeType ? incomeLabel({ type: e.incomeType, labelName: e.labelName }) : ''),
     e.accountName,
     e.toAccountName ?? '',
     from.join('; '),

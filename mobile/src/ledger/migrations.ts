@@ -143,4 +143,20 @@ select
 from account_balances;
 `;
 
-export const migrations = [tables, views];
+// The owner's own labels for income. Such an income has the type 'extra' and points to its label,
+// because the types in the entries table cannot change without rebuilding it.
+const incomeLabels = `
+create table income_labels (
+  id text primary key not null,
+  name text not null check (length(trim(name)) between 1 and 40),
+  name_key text not null,
+  archived_at text,
+  created_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+) strict;
+create unique index income_labels_active_name on income_labels (name_key) where archived_at is null;
+alter table entries add column label_id text references income_labels (id)
+  check (label_id is null or (kind = 'income' and income_type = 'extra'));
+create index entries_by_label on entries (label_id);
+`;
+
+export const migrations = [tables, views, incomeLabels];

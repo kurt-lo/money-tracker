@@ -25,7 +25,7 @@ beforeEach(async () => {
   mockDb = openNodeDatabase();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await renderRouter('./src/app', { initialUrl: '/' });
-  await press('Accounts and categories');
+  await press('Accounts and labels');
 });
 
 test('accounts keep money and card debt separate', async () => {
@@ -68,17 +68,21 @@ test('an account is archived only at zero', async () => {
   expect(screen.queryByRole('button', { name: /Empty/ })).toBeNull();
 });
 
-test('own categories can be added, renamed and archived while past expenses keep them', async () => {
+test('own expense labels can be added, renamed and archived while past expenses keep them', async () => {
   await addAccount('Cash', 'Wallet', '100');
-  await press('Add a category');
+  await press('Add an expense label');
   await type('Name', 'food');
-  await press('Save category');
-  expect(screen.getByRole('alert')).toHaveTextContent(/already have a category/);
+  await press('Save label');
+  expect(screen.getByRole('alert')).toHaveTextContent(/already have a label/);
   await type('Name', 'Helth');
-  await press('Save category');
+  await press('Save label');
   await press('Helth');
+  expect(screen.getByText('Nothing has been spent with this label yet.')).toBeTruthy();
+  await press('Change this label');
   await type('Name', 'Health');
   await press('Save name');
+  expect(screen.getByRole('header', { name: 'Health' })).toBeTruthy();
+  await press('Back');
 
   const [{ id }] = mockDb.all<{ id: string }>("select id from categories where name = 'Health'");
   const [account] = mockDb.all<{ id: string }>('select id from accounts');
@@ -86,12 +90,17 @@ test('own categories can be added, renamed and archived while past expenses keep
     id: 'e', kind: 'expense', amount: 1, date: '2026-12-25', accountId: account.id, categoryId: id,
   });
   await press('Health');
-  await press('Archive category');
+  await press('Change this label');
+  await press('Archive label');
   await answer('Archive');
-  expect(screen.queryByRole('button', { name: 'Health' })).toBeNull();
-  expect(screen.getByText('Health')).toBeTruthy();
+  expect(screen.getByText('Archived')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Change this label' })).toBeNull();
+  await press('Back');
+  expect(screen.getByRole('button', { name: /Health.*Expense label/ })).toBeTruthy();
   expect(mockDb.all("select category_id from entries where id = 'e'")).toEqual([{ category_id: id }]);
-  expect(screen.queryByRole('button', { name: /Food/ })).toBeNull();
+  // Built-in labels open their totals but cannot be changed.
+  await press(/Food/);
+  expect(screen.queryByRole('button', { name: 'Change this label' })).toBeNull();
 });
 
 test('the tabs and the Add entry button open their screens', async () => {

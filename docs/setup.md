@@ -39,7 +39,7 @@ npm run build:apk -- --new-key
 
    After changing Expo's version, use `npm run build:apk -- --clean` to start over.
 
-The finished file is in the `builds` folder, named with its version, such as `money-tracker-1.0.0-4.apk`. It runs on 64-bit Android phones and the PC emulator.
+The finished file is in the `builds` folder, named with its version, such as `money-tracker-1.1.0-5.apk`. It runs on 64-bit Android phones and the PC emulator.
 
 ## Install on the phone
 
@@ -54,7 +54,7 @@ An update keeps all records. **Never uninstall the app to update it**, because t
 Or, with USB debugging turned on and the phone connected:
 
 ```
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r builds\money-tracker-1.0.0-4.apk
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r builds\money-tracker-1.1.0-5.apk
 ```
 
 ## Work on the app

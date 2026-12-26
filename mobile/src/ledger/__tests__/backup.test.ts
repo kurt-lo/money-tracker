@@ -1,11 +1,12 @@
 import cases from '../../../../shared/cases/ledger.json';
+import old from './fixtures/backup-1.json';
 import { backupName, createBackup, readBackup, restoreBackup } from '../backup';
 import type { Database } from '../database';
 import { type NamedEntry, openNamedLedger } from '../testing/named-ledger';
 import { openNodeDatabase } from '../testing/node-database';
 
 const snapshot = (db: Database) =>
-  ['account_balances', 'income_remainders', 'income_trace', 'untagged_expenses', 'money_summary', 'categories', 'allocations']
+  ['account_balances', 'income_remainders', 'income_trace', 'untagged_expenses', 'money_summary', 'categories', 'income_labels', 'entries', 'allocations']
     .map((name) => db.all(`select * from ${name}`).map((row) => JSON.stringify(row)).sort());
 
 /** The case with a card, a fee, a split and an untagged expense, plus archived and unusual names. */
@@ -18,6 +19,11 @@ function fullLedger() {
   l.archiveAccount('Old "Niño" wallet, 1');
   l.category('Health');
   l.archiveCategory('Health');
+  l.incomeLabel('Freelance');
+  l.incomeLabel('Raket');
+  l.create({ id: 'free', kind: 'income', type: 'Freelance', amount: 500, date: '2026-12-26', account: 'bpi' });
+  l.create({ id: 'raket', kind: 'income', type: 'Raket', amount: 700, date: '2026-12-26', account: 'bpi' });
+  l.archiveIncomeLabel('Raket');
   l.create({ id: 'n', kind: 'income', type: 'bonus', amount: 1, date: '2026-12-26', account: 'bpi', note: '=1+1,\n"₱" 🎉' });
   return l;
 }
@@ -44,6 +50,19 @@ test('restoring into an empty app gives identical balances, remainders and trace
   expect(() => l.account('BPI', 'bank')).toThrow('already have');
 });
 
+test('restores a backup made by version 1.0.0', () => {
+  const copy = openNodeDatabase();
+  restoreBackup(copy, read(JSON.stringify(old.backup)));
+  const sorted = (rows: unknown[]) => rows.map((r) => JSON.stringify(r)).sort();
+  for (const [view, rows] of Object.entries(old.expected)) {
+    expect(sorted(copy.all(`select * from ${view}`))).toEqual(sorted(rows));
+  }
+  const types = (rows: any[]) => rows.map((r) => `${r.id} ${r.income_type}`).sort();
+  expect(types(copy.all('select id, income_type from entries'))).toEqual(types(old.backup.entries));
+  expect(copy.all('select * from income_labels')).toEqual([]);
+  expect(copy.all('select 1 from entries where label_id is not null')).toEqual([]);
+});
+
 test('restoring replaces records that were already there', () => {
   const backup = read(createBackup(fullLedger().db));
   const other = openNamedLedger();
@@ -64,12 +83,14 @@ test.each<[string, string, string]>([
   ['JSON from something else', '{"accounts":[]}', 'damaged'],
   ['a bare null', 'null', 'damaged'],
   ['half a file', whole.slice(0, whole.length / 2), 'damaged'],
-  ['a newer format', changed((d) => (d.format = 2)), 'different version'],
+  ['a newer format', changed((d) => (d.format = 3)), 'different version'],
   ['a missing table', changed((d) => delete d.allocations), 'damaged'],
   ['a missing column', changed((d) => delete d.entries[0].amount), 'damaged'],
   ['an unknown column', changed((d) => (d.entries[0].extra = 1)), 'damaged'],
   ['an amount that is text', changed((d) => (d.entries[0].amount = 'lots')), 'damaged'],
   ['a value that is a list', changed((d) => (d.entries[0].note = [])), 'damaged'],
+  ['missing labels', changed((d) => delete d.income_labels), 'damaged'],
+  ['a label that does not exist', changed((d) => d.income_labels.shift()), 'damaged'],
   ['a missing account', changed((d) => d.accounts.shift()), 'damaged'],
   ['a missing income', changed((d) => (d.entries = d.entries.filter((e: any) => e.income_type !== 'salary'))), 'damaged'],
   ['an overspent income', changed((d) => (d.entries.find((e: any) => e.income_type === 'salary').amount = 1)), 'damaged'],

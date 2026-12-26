@@ -39,7 +39,7 @@ beforeEach(async () => {
   await openTab('Paydays');
 });
 
-test('category totals and expenses add up to what was spent from each income', () => {
+test('label totals and expenses add up to what was spent from each income', () => {
   for (const p of listPaydays(mockLedger.db)) {
     const sum = (list: { amount: number }[]) => list.reduce((total, x) => total + x.amount, 0);
     expect(sum(p.categories)).toBe(p.spent);
@@ -50,7 +50,7 @@ test('category totals and expenses add up to what was spent from each income', (
   expect(untaggedTotal(mockLedger.db)).toBe(mockLedger.totals().untagged);
 });
 
-test('tracing a salary shows what is left, its categories and its expenses', async () => {
+test('tracing a salary shows what is left, its labels and its expenses', async () => {
   expect(screen.getByText('Used up')).toBeTruthy();
   await press(/Salary, Nov 1.*₱1,200 left of ₱15,000/);
   expect(screen.getByRole('header', { name: 'Salary, Nov 1' })).toBeTruthy();

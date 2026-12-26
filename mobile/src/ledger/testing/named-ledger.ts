@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
 import { archiveAccount, type AccountKind, createAccount } from '../accounts';
-import { archiveCategory, createCategory } from '../categories';
 import type { Database } from '../database';
 import { createEntry, deleteEntry, type EntryInput, updateEntry } from '../entries';
+import { archiveLabel, createLabel } from '../labels';
 import { spendingIn } from '../queries';
 import { openNodeDatabase } from './node-database';
 
@@ -35,7 +35,7 @@ export function openNamedLedger(db: Database = openNodeDatabase()) {
     ({
       id: id(e.id), kind: e.kind, amount: e.amount, date: e.date, note: e.note,
       accountId: id(e.account), toAccountId: e.to && id(e.to),
-      categoryId: e.category && categories[e.category], incomeType: e.type, tags: tags(e.tags),
+      categoryId: e.category && categories[e.category], incomeType: e.type, labelId: e.type && ids[`label:${e.type}`], tags: tags(e.tags),
       fee: e.fee && { id: id(e.fee.id), amount: e.fee.amount, tags: tags(e.fee.tags) },
     }) as EntryInput;
   const sum = (sql: string) => db.all<{ n: number }>(`select coalesce(sum(x), 0) as n from (${sql})`)[0].n;
@@ -51,10 +51,13 @@ export function openNamedLedger(db: Database = openNodeDatabase()) {
       }),
     archiveAccount: (name: string) => archiveAccount(db, id(name)),
     category(name: string) {
-      createCategory(db, id(name), name);
+      createLabel(db, 'expense', id(name), name);
       categories[name] = id(name);
     },
-    archiveCategory: (name: string) => archiveCategory(db, categories[name]),
+    archiveCategory: (name: string) => archiveLabel(db, 'expense', categories[name]),
+    /** An income label. An entry uses it by having its name as the type. */
+    incomeLabel: (name: string) => createLabel(db, 'income', id(`label:${name}`), name),
+    archiveIncomeLabel: (name: string) => archiveLabel(db, 'income', id(`label:${name}`)),
     create: (e: NamedEntry) => createEntry(db, input(e)),
     update: (e: NamedEntry) => updateEntry(db, input(e)),
     remove: (name: string) => deleteEntry(db, id(name)),

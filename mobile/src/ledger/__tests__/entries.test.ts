@@ -1,5 +1,5 @@
 import { renameAccount } from '../accounts';
-import { renameCategory } from '../categories';
+import { renameLabel } from '../labels';
 import { dayName } from '../dates';
 import { updateEntry } from '../entries';
 import { displayPesos, displayTyped, formatPesos, parsePesos, pressKey, typedPesos } from '../money';
@@ -61,7 +61,7 @@ test('explains missing or invalid choices', () => {
   expect(() => l.create(expense('a', 1, [], { account: 'none' }))).toThrow('Choose an account.');
   expect(() => l.create(expense('a', 1, [], { note: 'x'.repeat(501) }))).toThrow('500');
   expect(() => l.create({ ...transfer(), to: 'bpi' })).toThrow('two different');
-  expect(() => l.create({ ...income('x', 1), type: 'starting_balance' })).toThrow('type of income');
+  expect(() => l.create({ ...income('x', 1), type: 'starting_balance' })).toThrow('Choose a label');
   l.account('card', 'credit_card');
   expect(() => l.create({ ...income('x', 1), account: 'card' })).toThrow('bank, e-wallet or cash');
   expect(l.count('entries')).toBe(1);
@@ -135,14 +135,14 @@ test('own categories can be archived and stay on old expenses; default ones cann
   expect(row.category_id).toBe(l.categories.Health);
   expect(() => l.create(expense('b', 100, [], { category: 'Health' }))).toThrow('archived');
   expect(() => l.archiveCategory('Other')).toThrow('you added');
-  expect(() => renameCategory(l.db, l.categories.Food, 'Meals')).toThrow('you added');
+  expect(() => renameLabel(l.db, 'expense', l.categories.Food, 'Meals')).toThrow('you added');
 });
 
 test('names are unique whatever their letter case, and free again once archived', () => {
-  expect(() => l.category(' food ')).toThrow('already have a category');
+  expect(() => l.category(' food ')).toThrow('already have a label');
   l.category('Niño');
-  expect(() => l.category('NIÑO')).toThrow('already have a category');
-  renameCategory(l.db, l.id('Niño'), 'niño');
+  expect(() => l.category('NIÑO')).toThrow('already have a label');
+  renameLabel(l.db, 'expense', l.id('Niño'), 'niño');
   expect(() => renameAccount(l.db, l.id('gcash'), 'BPI')).toThrow('already have an account');
   expect(() => renameAccount(l.db, l.id('gcash'), ' ')).toThrow('Enter a name');
   l.archiveAccount('gcash');

@@ -3,13 +3,14 @@ import { today } from './dates';
 import { fail } from './errors';
 import { comparable } from './names';
 
-// The columns of backup format 1. If a later version adds a column, it must still read this format.
+// The columns of backup format 2. Format 1 is the same without income labels. Every format must stay readable.
 const tables = {
   accounts: ['id', 'name', 'kind', 'archived_at', 'created_at'],
   categories: ['id', 'name', 'is_default', 'archived_at', 'created_at'],
+  income_labels: ['id', 'name', 'archived_at', 'created_at'],
   entries: [
     'id', 'kind', 'amount', 'entry_date', 'note', 'account_id', 'to_account_id', 'category_id',
-    'income_type', 'parent_id', 'created_at',
+    'income_type', 'label_id', 'parent_id', 'created_at',
   ],
   allocations: ['expense_id', 'income_id', 'amount'],
 } as const;
@@ -18,7 +19,7 @@ type Row = Record<string, Value>;
 
 const tableNames = Object.keys(tables) as TableName[];
 const app = 'money-tracker';
-const format = 1;
+const format = 2;
 
 export type Backup = { createdAt: string; rows: Record<TableName, Row[]> };
 
@@ -38,7 +39,7 @@ export function backupName(now: Date = new Date()): string {
 
 function insertRows(db: Database, rows: Backup['rows']): void {
   for (const name of tableNames) {
-    const named = name === 'accounts' || name === 'categories';
+    const named = name !== 'entries' && name !== 'allocations';
     const columns = [...tables[name], ...(named ? ['name_key'] : [])];
     const sql = `insert into ${name} (${columns}) values (${columns.map(() => '?')})`;
     // Fees point to their transfer, so transfers go in first.
@@ -82,19 +83,24 @@ export function readBackup(text: string, temporary: Database): Backup {
     fail(damaged);
   }
   if (data?.app !== app || typeof data.format !== 'number') fail(damaged);
-  if (data.format !== format) {
+  if (data.format !== 1 && data.format !== format) {
     fail('This backup was made by a different version of the app. Update the app and try again.');
   }
   try {
     if (Number.isNaN(Date.parse(data.createdAt as string))) throw new Error('No date.');
     const rows = {} as Backup['rows'];
     for (const name of tableNames) {
+      // Backups from version 1.0.0 have no income labels.
+      if (data.format === 1 && name === 'income_labels') {
+        rows[name] = [];
+        continue;
+      }
       const list = data[name] as Row[];
-      const expected = [...tables[name]].sort().join();
+      const expected = tables[name].filter((c) => data.format !== 1 || c !== 'label_id').sort().join();
       for (const row of list) {
         if (Object.keys(row).sort().join() !== expected) throw new Error(`Unexpected columns in ${name}.`);
       }
-      rows[name] = list;
+      rows[name] = data.format === 1 && name === 'entries' ? list.map((row) => ({ ...row, label_id: null })) : list;
     }
     prepareDatabase(temporary);
     replaceRecords(temporary, rows);
