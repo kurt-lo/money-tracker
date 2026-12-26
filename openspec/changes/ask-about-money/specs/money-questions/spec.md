@@ -18,11 +18,15 @@ The app SHALL accept a typed question in English, Filipino or a mix of both abou
 - **THEN** the app shows the totals of the label Freelance
 
 ### Requirement: Ask what paid for an expense
-The app SHALL answer which incomes paid for the expenses whose note or category matches a question.
+The app SHALL answer which incomes paid for an expense label, or for the expenses whose note matches a question.
 
 #### Scenario: Tagged expense
 - **WHEN** the owner asks "ano pinambayad ko sa Meralco?" and an expense with that note is tagged to Salary, Nov 1
 - **THEN** the app shows the expense and Salary, Nov 1
+
+#### Scenario: A whole expense label
+- **WHEN** the owner asks "saan galing pinambili ko ng food?"
+- **THEN** the app shows the total of the label Food and the amount each income paid
 
 #### Scenario: Untagged expense
 - **WHEN** the matching expense has no income
@@ -41,6 +45,10 @@ The app SHALL show how it understood a question, SHALL ask the owner to choose w
 #### Scenario: Several matches
 - **WHEN** the owner asks about "yung bonus ko" and there are two Bonus incomes
 - **THEN** the app lists both, and the label's total, to choose from
+
+#### Scenario: Label on both sides
+- **WHEN** a question could mean the income label Gift or the expense label Gift
+- **THEN** the app asks which one the owner means
 
 #### Scenario: Unsupported question
 - **WHEN** the owner asks "kaya ko ba bumili ng phone?"

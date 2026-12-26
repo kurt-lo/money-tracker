@@ -14,7 +14,8 @@
 **Non-Goals:**
 
 - Renaming or archiving Salary, Bonus and Extra
-- Colors or icons for labels
+- Choosing colors or icons for labels
+- One shared table for both kinds of labels
 
 ## Decisions
 
@@ -29,13 +30,21 @@ A second migration adds `income_labels` (`id`, `name`, `name_key`, `archived_at`
 
 Salary, Bonus, Extra and "Starting balance" are not rows in the table. Creating or renaming a label checks its name against them as well as against other active labels, using `comparable`.
 
+### Expense labels are the existing categories
+
+The `categories` table, its code and its colors stay as they are. Only the wording in the app changes. Both forms share one "Add" control, which creates the label at once and selects it, so nothing typed is lost.
+
+- **Merge both kinds into one table:** rejected because every expense would have to be rewritten, and a label could then be used on the wrong side.
+
+The spreadsheet column "Category" becomes "Label" and holds either kind. The Type column says which.
+
 ### Backup format 2, with format 1 still readable
 
 Format 2 adds the labels and the `label_id` column. A format 1 file is read as having no labels, then goes through the same check in a temporary database. A real backup file made by version 1.0.0 is kept as a test case.
 
 ### Label totals come from the payday query
 
-`listPaydays` already returns each income with its spending by category. A label's screen adds those up, so it cannot disagree with Paydays.
+`listPaydays` already returns each income with its spending by category. An income label's screen adds those up, so it cannot disagree with Paydays. An expense label's screen adds up the same tags from the other side. A test checks that both directions give the same totals.
 
 ## Risks / Trade-offs
 

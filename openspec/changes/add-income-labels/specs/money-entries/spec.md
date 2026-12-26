@@ -21,7 +21,29 @@ The system SHALL provide the labels Salary, Bonus and Extra, and SHALL let the o
 - **WHEN** the owner renames Raket to Freelance
 - **THEN** every income that had Raket shows Freelance
 
+### Requirement: Separate income and expense labels
+Income labels and expense labels SHALL be separate lists, and the app SHALL call both of them labels.
+
+#### Scenario: Same name on both sides
+- **WHEN** the owner has the income label Gift and adds the expense label Gift
+- **THEN** both are kept, and their totals stay separate
+
 ## MODIFIED Requirements
+
+### Requirement: Categories
+The system SHALL provide Food, Fare, Bills and Other as expense labels, and SHALL let the owner add, rename and archive their own, including adding one from the expense form.
+
+#### Scenario: Add a category
+- **WHEN** the owner adds the expense label Health
+- **THEN** it can be chosen for new expenses
+
+#### Scenario: Add a label while recording an expense
+- **WHEN** the owner adds the expense label Health from the expense form after typing an amount
+- **THEN** Health is selected and the amount, account and source are still there
+
+#### Scenario: Archive a used category
+- **WHEN** the owner archives an expense label that has expenses
+- **THEN** it is hidden from new entries and past expenses keep it
 
 ### Requirement: Income entries
 The system SHALL record income with an amount, one label, the bank, e-wallet or cash account it was stored in, a date and an optional note.

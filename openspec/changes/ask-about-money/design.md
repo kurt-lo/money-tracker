@@ -2,7 +2,7 @@
 
 ## Context
 
-The app has no internet permission and keeps all records in SQLite. Incomes, labels and traces are already calculated by `listPaydays` and `listPaidFor`. The owner's phone has 6 GB of memory and 128 GB of storage. The owner chose a Hugging Face model run by llama.cpp, after dropping ExecuTorch and online services.
+The app has no internet permission and keeps all records in SQLite. Incomes, labels and traces are already calculated by `listPaydays`, `listPaidFor` and the label totals from `add-income-labels`. The owner's phone has 6 GB of memory and 128 GB of storage. The owner chose a Hugging Face model run by llama.cpp, after dropping ExecuTorch and online services.
 
 ## Goals / Non-Goals
 
@@ -21,12 +21,12 @@ The app has no internet permission and keeps all records in SQLite. Incomes, lab
 ### The model chooses, the app answers
 
 ```
-  question + label names + today's date
+  question + both label lists + today's date
                   |
                   v
        model, limited to fixed JSON
   { ask: "income" | "expense" | "unsupported",
-    label, month, day, words }
+    label, month, day, words }     (label: from the side in "ask")
                   |
                   v
        app finds matching records
@@ -36,7 +36,7 @@ The app has no internet permission and keeps all records in SQLite. Incomes, lab
       trace     choose one    say so
 ```
 
-A JSON schema limits the reply, and `label` can only be a label that exists or empty. The model is given no notes, amounts or balances. Words such as "Meralco" come back as `words`, and the app searches for them.
+A JSON schema limits the reply, and `label` can only be a label that exists on the side given by `ask`, or empty. If the same name exists on both sides, the app always asks which one is meant, because the model could pick the wrong side. The model is given no notes, amounts or balances. Words such as "Meralco" come back as `words`, and the app searches for them.
 
 - **Let the model write the answer:** rejected because small models state wrong totals confidently.
 - **Let the model write SQL:** rejected because a wrong query looks like a right answer.

@@ -6,9 +6,9 @@ Finding where money went takes several taps, and the owner would rather ask in t
 
 ## What Changes
 
-- Add a box where the owner types a question about money that came in, such as "saan napunta yung freelance ko?"
+- Add a box where the owner types a question about money that came in or what it paid for, such as "saan napunta yung freelance ko?"
 - Answer with the matching income or label and its trace, calculated by the app.
-- Answer which income paid for an expense, such as "ano pinambayad ko sa Meralco?"
+- Answer which income paid for an expense or an expense label, such as "ano pinambayad ko sa Meralco?" or "saan galing pinambili ko ng food?"
 - Ask the owner to choose when several incomes match.
 - Load a Hugging Face model file that the owner downloads once and picks from the phone. The app stays without internet permission, and works as before when there is no model.
 - Test the model on the PC and on the owner's phone first. Stop if it is not accurate or fast enough.
@@ -32,7 +32,7 @@ None.
 
 ## Impact
 
-- **Depends on:** `add-income-labels`, which gives the model clear names to choose from.
+- **Depends on:** `add-income-labels`, which gives the model clear names to choose from on both sides.
 - **Dependencies:** adds `llama.rn`, which runs llama.cpp models in React Native. It does not run in Expo Go, so testing on the emulator needs a built app.
 - **Phone:** about 1.3 GB of storage for the model, and a large share of the 6 GB of memory while answering.
 - **App size:** the APK grows by the size of the llama.cpp library. The model is not part of the APK.
