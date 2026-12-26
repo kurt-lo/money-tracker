@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import { categoryColors } from '@/components/category-colors';
 import { Row } from '@/components/controls';
@@ -32,6 +32,14 @@ export default function Paydays() {
 
   return (
     <Page tab title="Paydays">
+      {paydays.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/ask')}
+          className="min-h-[52px] justify-center rounded-2xl border border-glass-edge bg-glass px-4 active:opacity-70">
+          <Text className="font-body text-lg text-muted">Ask about your money</Text>
+        </Pressable>
+      )}
       {paydays.length === 0 && (
         <GlassCard>
           <Text className="font-body text-base text-ink">Add an income to see what it pays for.</Text>

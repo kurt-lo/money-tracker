@@ -9,3 +9,5 @@ dist/
 /signing/
 # Finished APK files
 /builds/
+# The AI model and llama.cpp for tests on the PC
+/models/

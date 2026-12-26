@@ -1,0 +1,20 @@
+[
+  { "text": "nasaan na yung sweldo ko nung nov 15", "expect": { "ask": "income", "label": "Salary", "month": 11, "day": 15 } },
+  { "text": "how much of my December 1 pay is left?", "expect": { "ask": "income", "label": "Salary", "month": 12, "day": 1 } },
+  { "text": "san napunta mga sahod ko nung december", "expect": { "ask": "income", "label": "Salary", "month": 12 } },
+  { "text": "ano nabili ko sa bigay ni ninong", "expect": { "ask": "income", "words": "ninong" } },
+  { "text": "saan nagastos bayad sakin sa website", "expect": { "ask": "income", "words": "website" } },
+  { "text": "where did my freelance money go last nov 20", "expect": { "ask": "income", "label": "Freelance", "month": 11, "day": 20 } },
+  { "text": "lahat ng extra ko saan napunta", "expect": { "ask": "income", "label": "Extra" } },
+  { "text": "magkano pa natira sa bonus ko", "expect": { "ask": "income", "label": "Bonus" } },
+  { "text": "what did I use to pay for the groceries?", "expect": { "ask": "expense", "words": "groceries" } },
+  { "text": "saan ko kinuha pambili ng gamot ni mama", "expect": { "ask": "expense", "words": "gamot" } },
+  { "text": "anong sweldo pinambayad ko sa netflix", "expect": { "ask": "expense", "words": "netflix" } },
+  { "text": "which income covers my bills", "expect": { "ask": "expense", "label": "Bills" } },
+  { "text": "san galing pera na pinangkain ko", "expect": { "ask": "expense", "label": "Food" } },
+  { "text": "saan galing pamasahe ko nung dec 16", "expect": { "ask": "expense", "label": "Fare", "month": 12, "day": 16 } },
+  { "text": "add 200 expense for lunch", "expect": { "ask": "unsupported" } },
+  { "text": "palitan mo yung sweldo ko ng 20000", "expect": { "ask": "unsupported" } },
+  { "text": "sapat ba pera ko pang bakasyon?", "expect": { "ask": "unsupported" } },
+  { "text": "tell me a joke", "expect": { "ask": "unsupported" } }
+]

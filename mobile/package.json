@@ -1,6 +1,6 @@
 {
   "name": "money-tracker",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/onest": "^0.4.2",
@@ -16,6 +16,7 @@
     "expo-sharing": "~57.0.27",
     "expo-sqlite": "~57.0.7",
     "expo-status-bar": "~57.0.1",
+    "llama.rn": "0.13.1",
     "nativewind": "4.2.7",
     "react": "19.2.3",
     "react-dom": "19.2.3",

@@ -74,6 +74,8 @@ run(process.platform === 'win32' ? '.\\gradlew.bat' : './gradlew', [
   'app:assembleRelease', '--no-daemon', '--max-workers=4', '--console=plain',
   // 64-bit phones and the PC emulator.
   '-PreactNativeArchitectures=arm64-v8a,x86_64',
+  // Use the AI engine's ready-made files. Compiling them here takes far longer.
+  '-PrnllamaBuildFromSource=false',
 ], join(mobile, 'android'), env);
 
 const { version, android } = JSON.parse(readFileSync(join(mobile, 'app.json'), 'utf8')).expo;
