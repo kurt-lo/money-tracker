@@ -66,3 +66,8 @@ export function dayName(date: DateText, now: Date = new Date()): string {
   if (date === periodRange('yesterday', now).from) return 'Yesterday';
   return shortDate(date, now);
 }
+
+/** For example "Today" or "Dec 21 to Dec 27". */
+export function rangeName({ from, to }: DateRange, now: Date = new Date()): string {
+  return from === to ? dayName(from, now) : `${shortDate(from, now)} to ${shortDate(to, now)}`;
+}

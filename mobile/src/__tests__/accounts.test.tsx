@@ -33,7 +33,8 @@ test('accounts keep money and card debt separate', async () => {
   await addAccount('Credit card', 'BPI card', '2500');
   await press('Back');
   expect(screen.getByText('Total money')).toBeTruthy();
-  expect(screen.getAllByText('₱11,240')).toHaveLength(2);
+  // The total, the account and the starting balance.
+  expect(screen.getAllByText('₱11,240')).toHaveLength(3);
   expect(screen.getByText('₱2,500 owed')).toBeTruthy();
   expect(screen.getByText('₱2,500')).toBeTruthy();
 });

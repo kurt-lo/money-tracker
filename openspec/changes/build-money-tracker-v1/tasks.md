@@ -37,27 +37,27 @@ Sections 1 to 7 are stage 1, and sections 8 to 10 are stage 2. The app is ready 
 
 ## 6. Backup and restore
 
-- [ ] 6.1 Add the complete backup with save and share, and verify it works in airplane mode and contains every record
-- [ ] 6.2 Add restore with checks and confirmation, and verify an empty app ends with identical balances, remainders and traces
-- [ ] 6.3 Verify damaged, incomplete and unsupported files, and a failure during restore, leave existing records unchanged
+- [x] 6.1 Add the complete backup with save and share, and verify it works in airplane mode and contains every record
+- [x] 6.2 Add restore with checks and confirmation, and verify an empty app ends with identical balances, remainders and traces
+- [x] 6.3 Verify damaged, incomplete and unsupported files, and a failure during restore, leave existing records unchanged
 
 ## 7. Install and first use
 
-- [ ] 7.1 Build an APK, install it, and verify adding, editing and deleting entries in airplane mode
-- [ ] 7.2 Install a second build over the first, and verify all records remain
-- [ ] 7.3 Write docs/setup.md for builds, installation and updates, and docs/backup.md for backup and restore, and verify by following both
+- [x] 7.1 Build an APK, install it, and verify adding, editing and deleting entries in airplane mode
+- [x] 7.2 Install a second build over the first, and verify all records remain
+- [x] 7.3 Write docs/setup.md for builds, installation and updates, and docs/backup.md for backup and restore, and verify by following both
 
 ## 8. Full views
 
-- [ ] 8.1 Complete Home with today, yesterday, payday strips and the account stack, and verify it against the mockup
-- [ ] 8.2 Build period selection and breakdowns, and verify tests for Monday weeks, month ends and a phone in another time zone
-- [ ] 8.3 Add search and filters to History, and verify every search scenario
-- [ ] 8.4 Build the Paydays list and trace, including split and untagged expenses, and verify category totals add up to the amount spent
+- [x] 8.1 Complete Home with today, yesterday, payday strips and the account stack, and verify it against the mockup
+- [x] 8.2 Build period selection and breakdowns, and verify tests for Monday weeks, month ends and a phone in another time zone
+- [x] 8.3 Add search and filters to History, and verify every search scenario
+- [x] 8.4 Build the Paydays list and trace, including split and untagged expenses, and verify category totals add up to the amount spent
 
 ## 9. Spreadsheet download
 
-- [ ] 9.1 Add CSV export, and verify commas, quotes, line breaks and formula-like notes in a spreadsheet
+- [x] 9.1 Add CSV export, and verify commas, quotes, line breaks and formula-like notes in a spreadsheet
 
 ## 10. Final check
 
-- [ ] 10.1 Add an income, transfer, card purchase, card payment and split expense on the phone, and verify Home, History, Paydays, the CSV file and a restored backup agree
+- [x] 10.1 Add an income, transfer, card purchase, card payment and split expense on the phone, and verify Home, History, Paydays, the CSV file and a restored backup agree

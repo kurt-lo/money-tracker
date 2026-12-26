@@ -4,7 +4,7 @@ import { archiveAccount, type AccountKind, createAccount } from '../accounts';
 import { archiveCategory, createCategory } from '../categories';
 import type { Database } from '../database';
 import { createEntry, deleteEntry, type EntryInput, updateEntry } from '../entries';
-import { spendingBetween } from '../spending';
+import { spendingIn } from '../queries';
 import { openNodeDatabase } from './node-database';
 
 type NamedTag = { income: string; amount: number };
@@ -63,7 +63,7 @@ export function openNamedLedger(db: Database = openNodeDatabase()) {
     count: (table: 'entries' | 'allocations') => sum(`select 1 as x from ${table}`),
     totals() {
       const [money] = db.all<{ total_money: number; card_debt: number }>('select * from money_summary');
-      const spending = spendingBetween(db, { from: '2000-01-01', to: '2100-01-01' });
+      const spending = spendingIn(db, {});
       return {
         totalMoney: money.total_money,
         cardDebt: money.card_debt,

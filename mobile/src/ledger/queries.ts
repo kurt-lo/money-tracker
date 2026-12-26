@@ -1,6 +1,8 @@
 import type { AccountKind } from './accounts';
 import { type Database, first } from './database';
+import type { DateRange } from './dates';
 import type { EntryInput, IncomeType, StartingInput, Tag } from './entries';
+import { comparable } from './names';
 import type { Source } from './tagging';
 
 export type Account = {
@@ -119,10 +121,50 @@ export type HistoryEntry = StoredEntry & {
 };
 export type HistoryDay = { date: string; spent: number; entries: HistoryEntry[] };
 
-/** The newest entries, grouped by date. A day is never cut short, so there can be more than `limit`. */
-export function listHistory(db: Database, limit: number): { days: HistoryDay[]; more: boolean } {
-  const cutoff = first<{ date: string }>(
-    db, 'select entry_date as date from entries order by entry_date desc limit 1 offset ?', [limit - 1])?.date ?? '';
+
+/** Narrows History and its totals. An account matches either side of a transfer. */
+export type HistoryFilter = {
+  range?: DateRange;
+  accountId?: string;
+  categoryId?: string;
+  search?: string;
+};
+
+const searching = (filter: HistoryFilter) => !!filter.search?.trim();
+
+/** The part of a filter that SQLite can do. Search is done by `matches`, because of letters such as "Ñ". */
+function where({ range, accountId, categoryId }: HistoryFilter): { sql: string; params: string[] } {
+  const sql = ['1 = 1'];
+  const params: string[] = [];
+  const add = (condition: string, ...values: string[]) => {
+    sql.push(condition);
+    params.push(...values);
+  };
+  if (range) add('e.entry_date between ? and ?', range.from, range.to);
+  if (accountId) add('? in (e.account_id, e.to_account_id)', accountId);
+  if (categoryId) add('e.category_id = ?', categoryId);
+  return { sql: sql.join(' and '), params };
+}
+
+/** Whether every searched word is in the note, category, income type or account names. */
+function matches(e: Omit<HistoryEntry, 'sources'>, search: string): boolean {
+  const kind = e.kind === 'transfer' || e.kind === 'starting_debt' ? e.kind : null;
+  const text = comparable(
+    [e.note, e.categoryName, e.incomeType ?? kind, e.accountName, e.toAccountName]
+      .filter(Boolean).join('\n').replaceAll('_', ' '),
+  );
+  return comparable(search).split(/\s+/).every((word) => text.includes(word));
+}
+
+/** At least `limit` of the newest matching entries, in whole days. */
+export function listHistory(
+  db: Database, limit: number, filter: HistoryFilter = {},
+): { days: HistoryDay[]; more: boolean } {
+  const { sql, params } = where(filter);
+  // Unless searching or loading everything, SQLite finds the last day to load, so a long history stays quick.
+  const cutoff = searching(filter) || limit === Infinity ? '' : first<{ date: string }>(
+    db, `select e.entry_date as date from entries e where ${sql} order by e.entry_date desc limit 1 offset ?`,
+    [...params, limit - 1])?.date ?? '';
   const entries = db.all<Omit<HistoryEntry, 'sources'>>(
     `select e.id, e.kind, e.amount, e.entry_date as date, e.note, e.account_id as accountId,
        e.to_account_id as toAccountId, e.category_id as categoryId, e.income_type as incomeType,
@@ -131,10 +173,12 @@ export function listHistory(db: Database, limit: number): { days: HistoryDay[]; 
      join accounts a on a.id = e.account_id
      left join accounts t on t.id = e.to_account_id
      left join categories c on c.id = e.category_id
-     where e.entry_date >= ?
+     where ${sql} and e.entry_date >= ?
      order by e.entry_date desc, e.created_at desc, e.rowid desc`,
-    [cutoff],
-  );
+    [...params, cutoff],
+  ).filter((e) => !searching(filter) || matches(e, filter.search!));
+  const shown = entries.filter((e) => e.date >= (entries[limit - 1]?.date ?? ''));
+
   const sources = new Map<string, HistoryEntry['sources']>();
   for (const { expenseId, ...source } of db.all<HistoryEntry['sources'][0] & { expenseId: string }>(
     `select al.expense_id as expenseId, i.income_type as type, i.entry_date as date, a.name as accountName,
@@ -144,18 +188,44 @@ export function listHistory(db: Database, limit: number): { days: HistoryDay[]; 
      join accounts a on a.id = i.account_id
      join entries e on e.id = al.expense_id
      where e.entry_date >= ? order by al.rowid`,
-    [cutoff],
+    [shown.at(-1)?.date ?? '9999'],
   )) {
     sources.set(expenseId, [...(sources.get(expenseId) ?? []), source]);
   }
 
   const days: HistoryDay[] = [];
-  for (const e of entries) {
+  for (const e of shown) {
     if (days.at(-1)?.date !== e.date) days.push({ date: e.date, spent: 0, entries: [] });
     const day = days.at(-1)!;
     day.entries.push({ ...e, sources: sources.get(e.id) ?? [] });
     if (e.kind === 'expense') day.spent += e.amount;
   }
-  const more = first(db, 'select 1 from entries where entry_date < ? limit 1', [cutoff]) !== undefined;
+  const more = shown.length < entries.length || first(
+    db, `select 1 from entries e where ${sql} and e.entry_date < ? limit 1`, [...params, cutoff]) !== undefined;
   return { days, more };
+}
+
+export type Spending = { categoryId: string; accountId: string; amount: number };
+
+/** Spending by category and account, over the same entries that History lists. */
+export function spendingIn(db: Database, filter: HistoryFilter): Spending[] {
+  if (searching(filter)) {
+    return listHistory(db, Infinity, filter).days
+      .flatMap((day) => day.entries)
+      .filter((e) => e.kind === 'expense')
+      .map((e) => ({ categoryId: e.categoryId!, accountId: e.accountId, amount: e.amount }));
+  }
+  const { sql, params } = where(filter);
+  return db.all<Spending>(
+    `select e.category_id as categoryId, e.account_id as accountId, sum(e.amount) as amount
+     from entries e where e.kind = 'expense' and ${sql} group by e.category_id, e.account_id`,
+    params,
+  );
+}
+
+/** Adds spending up by category or by account, largest first. */
+export function totalsBy(spending: Spending[], key: 'categoryId' | 'accountId'): { id: string; amount: number }[] {
+  const totals = new Map<string, number>();
+  for (const s of spending) totals.set(s[key], (totals.get(s[key]) ?? 0) + s.amount);
+  return [...totals].map(([id, amount]) => ({ id, amount })).sort((a, b) => b.amount - a.amount);
 }
