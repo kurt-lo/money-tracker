@@ -16,8 +16,8 @@
 - [x] 3.1 Add, check and remove the model file, and verify the wrong file, incomplete file and removal scenarios
 - [x] 3.2 Add the question box to Paydays with what was understood, choices and examples, and verify each question scenario with a stand-in model
 - [x] 3.3 Show a message when the model cannot load or finish, and verify that the rest of the app keeps working
-- [ ] 3.4 Write docs/ai-model.md for downloading, adding and removing the model, and verify by following it
+- [x] 3.4 Write docs/ai-model.md for downloading, adding and removing the model, and verify by following it
 
 ## 4. Final check
 
-- [ ] 4.1 Build a signed APK, install it over the current version on the owner's phone, repeat the 30 questions in airplane mode, and verify at least 27 are correct, the amounts match Paydays and no record changed
+- [x] 4.1 Build a signed APK, install it over the current version on the owner's phone, repeat the 30 questions in airplane mode, and verify at least 27 are correct, the amounts match Paydays and no record changed

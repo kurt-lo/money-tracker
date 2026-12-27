@@ -75,6 +75,8 @@ On the owner's phone, an Infinix X6885 with 8 GB of memory, the same 30 question
 
 The first question is slow because the model reads its instructions. These no longer include the date, so that step can be saved and reused until a label changes.
 
+In the finished app, on the same phone in airplane mode, the same 30 questions gave 29 right answers with amounts that match the records. After the first question, which took 33 seconds with loading, each took 4 to 8 seconds. The app used 2.0 GB, and nothing crashed.
+
 ### The owner adds the file
 
 The owner downloads the file with the phone's browser and picks it in the app, which copies it to its private storage and checks its size and MD5. MD5 is what the phone's file functions can calculate for a large file, and it is enough to catch a wrong or damaged download. The download needs a second 1.28 GB until the owner deletes it. An in-app download would be easier but needs internet permission.
