@@ -1,9 +1,8 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 
 import { pickFile, saveToFolder, shareFile } from '@/components/backup-files';
-import { PrimaryButton, Problem, SecondaryButton, TextButton } from '@/components/controls';
+import { Heading, PrimaryButton, Problem, SecondaryButton } from '@/components/controls';
 import { GlassCard } from '@/components/glass-card';
 import { useLedger } from '@/components/ledger-provider';
 import { Page } from '@/components/page';
@@ -86,7 +85,7 @@ export default function BackupScreen() {
   }, 'That file could not be read. Your records have not changed.');
 
   return (
-    <Page title="Backup and restore" action={<TextButton label="Back" onPress={() => router.back()} />}>
+    <Page title="Backup and restore" back="Back">
       <GlassCard className="gap-3">
         <Text className="font-body text-base text-ink">
           Your records are only on this phone. Keep a copy somewhere else, such as your computer or cloud storage.
@@ -102,9 +101,7 @@ export default function BackupScreen() {
       <SecondaryButton label="Save a backup to a folder" onPress={saveBackup} />
       <SecondaryButton label="Restore a backup" onPress={restore} />
       <GlassCard>
-        <Text accessibilityRole="header" className="font-body-semibold text-lg text-ink">
-          Spreadsheet
-        </Text>
+        <Heading text="Spreadsheet" />
         <Text className="mt-1 font-body text-base text-ink">
           Opens in Excel or Google Sheets. It cannot be restored, so keep making backups too.
         </Text>

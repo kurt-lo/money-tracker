@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
@@ -128,6 +128,10 @@ test('history lists days with their spending and leaves transfers out of it', as
   expect(screen.getByRole('button', { name: /BPI to GCash.*not spending.*₱2,000/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: /Lunch.*Food, GCash, from Salary, Nov 1.*₱250/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: /Salary.*BPI.*\+₱15,000/ })).toBeTruthy();
+  // Each kind has its own icon as well as its own words.
+  for (const [name, icon] of [[/BPI to GCash/, 'transfer'], [/Lunch/, 'food'], [/Salary.*\+/, 'income']] as const) {
+    expect(within(screen.getByRole('button', { name })).getByTestId(`icon-${icon}`, { includeHiddenElements: true })).toBeTruthy();
+  }
 });
 
 test('correcting an amount updates its account, spending and income', async () => {
@@ -153,6 +157,7 @@ test('changing only the note keeps a split as it was', async () => {
   );
   await openTab('History');
   await press(/Food/);
+  await press(/^Note.*None/);
   await type('Note (optional)', 'Dinner');
   await press('Save expense');
   expect(screen.getByRole('button', { name: /Dinner/ })).toBeTruthy();
@@ -188,4 +193,26 @@ test('a fee opens its transfer, and a starting balance can be corrected', async 
   await keys('0');
   await press('Save changes');
   expect(mockLedger.balances().Wallet).toBe(50000);
+});
+
+test('Save stays outside the scrolling part, and two taps save one expense', async () => {
+  await start();
+  await press('Add entry');
+  await keys('20');
+  await choose('Fare');
+  await press(/^Note.*None/);
+  await type('Note (optional)', 'Jeepney');
+  await press(/Paid with/);
+  expect(screen.getByLabelText('Amount ₱20')).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Fare' })).toBeChecked();
+  expect(screen.getByRole('button', { name: /^Note.*Jeepney/ })).toBeTruthy();
+  const save = screen.getByRole('button', { name: 'Save expense' });
+  const scrolling = screen.getByLabelText('Amount ₱20').parent!;
+  expect(within(scrolling).queryByRole('button', { name: 'Save expense' })).toBeNull();
+  await act(async () => {
+    fireEvent.press(save);
+    fireEvent.press(save);
+  });
+  expect(mockLedger.count('entries')).toBe(1);
+  expect(mockLedger.totals().spent).toBe(2000);
 });

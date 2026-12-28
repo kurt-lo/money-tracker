@@ -25,7 +25,7 @@ beforeEach(async () => {
   mockDb = openNodeDatabase();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await renderRouter('./src/app', { initialUrl: '/' });
-  await press('Accounts and labels');
+  await press('Accounts, labels and backup');
 });
 
 test('accounts keep money and card debt separate', async () => {
@@ -108,8 +108,20 @@ test('the tabs and the Add entry button open their screens', async () => {
   const tabs = { History: 'History', Paydays: 'Paydays', Home: /Total money/ };
   for (const [name, header] of Object.entries(tabs)) {
     await openTab(name);
+    expect(screen.getByRole('tab', { selected: true })).toBe(screen.getByRole('tab', { name }));
     expect(screen.getByRole('header', { name: header })).toBeTruthy();
   }
   await press('Add entry');
   expect(screen.getByRole('header', { name: 'Add entry' })).toBeTruthy();
+});
+
+test('accounts, labels and backup open from the menu button on Home', async () => {
+  expect(screen.getByRole('header', { name: 'Accounts and labels' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Salary' })).toBeTruthy();
+  await press(/^Backup and restore/);
+  expect(screen.getByRole('header', { name: 'Backup and restore' })).toBeTruthy();
+  await press('Back');
+  await press('Add an income label');
+  await press('Cancel');
+  expect(screen.getByRole('header', { name: 'Accounts and labels' })).toBeTruthy();
 });

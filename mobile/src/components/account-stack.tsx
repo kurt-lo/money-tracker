@@ -3,17 +3,13 @@ import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { accountBalance, accountKindLabel } from '@/components/account-kinds';
+import colors from '@/components/colors.json';
 import { entryLabels } from '@/components/entry-labels';
+import { Gradient } from '@/components/gradient';
 import { useLedger } from '@/components/ledger-provider';
 import { dayName } from '@/ledger/dates';
 import { type Account, listHistory } from '@/ledger/queries';
 
-// From the front card to the back.
-const looks = [
-  { background: '#0B6B54', text: 'text-white' },
-  { background: '#2A7A66', text: 'text-white' },
-  { background: '#BDE5D4', text: 'text-ink' },
-];
 const visible = 4;
 
 /** Accounts as overlapping cards. Tapping one brings it to the front, and tapping the front one opens it. */
@@ -42,7 +38,7 @@ export function AccountStack({ accounts }: { accounts: Account[] }) {
       onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
       {cards.map((a, i) => {
         const depth = cards.length - 1 - i;
-        const look = looks[Math.min(depth, looks.length - 1)];
+        const back = colors.backCards[Math.min(depth, colors.backCards.length) - 1];
         return (
           <Pressable
             key={a.id}
@@ -60,22 +56,23 @@ export function AccountStack({ accounts }: { accounts: Account[] }) {
               right: Math.min(depth, visible - 1) * 8,
               // Reaches under the next card, so its rounded corners show this one.
               height: depth === 0 ? frontHeight : step + 32,
-              backgroundColor: look.background,
+              backgroundColor: back,
             }}
-            className="rounded-3xl border border-white/40 px-5 pt-3">
+            className="overflow-hidden rounded-3xl border border-white/30 px-5 pt-3">
+            {depth === 0 && <Gradient across colors={colors.card} />}
             <View className="flex-row justify-between gap-4">
               <View className="shrink">
-                <Text numberOfLines={1} className={`font-body-semibold text-lg leading-6 ${look.text}`}>
+                <Text numberOfLines={1} className="font-body-semibold text-lg leading-6 text-on-button">
                   {a.name}
                 </Text>
-                <Text numberOfLines={1} className={`font-body text-sm leading-5 ${look.text}`}>
+                <Text numberOfLines={1} className="font-body text-sm leading-5 text-on-button">
                   {accountKindLabel(a.kind)}
                 </Text>
               </View>
-              <Text className={`font-body-bold text-xl leading-6 ${look.text}`}>{accountBalance(a)}</Text>
+              <Text className="font-body-bold text-xl leading-6 text-on-button">{accountBalance(a)}</Text>
             </View>
             {depth === 0 && latest && (
-              <Text numberOfLines={1} className="absolute bottom-4 left-5 right-5 font-body text-sm text-white">
+              <Text numberOfLines={1} className="absolute bottom-4 left-5 right-5 font-body text-sm text-on-button">
                 {`${dayName(latest.date)}: ${labels!.title}, ${labels!.value}`}
               </Text>
             )}

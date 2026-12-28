@@ -63,14 +63,14 @@ The menu button on Home opens the existing `/manage` screen, which gets a Backup
 The question moves to the footer and appears above its answer after it is sent. A new question replaces the last one, as now. Cancel, removing the model and all messages stay.
 
 ### System parts
-The status bar icons become light, and `userInterfaceStyle` becomes `dark` so the calendar and confirmation messages match. The font stays Onest. It has no ₱ sign, so Android draws that sign with its own font, as it does now.
+The status bar icons become light. The calendar and confirmation messages match because the app asks Android for dark mode when it starts. The `userInterfaceStyle` setting also becomes `dark`, but on Android it does nothing without another package. The font stays Onest. It has no ₱ sign, so Android draws that sign with its own font, as it does now.
 
 ## Risks / Trade-offs
 
 - [Gradients slow down long lists] → Rows have no gradient. Scroll a long History on the owner's phone before finishing.
 - [Changing shared parts breaks screens not yet redesigned] → Change colors and shared parts first, check every screen, then change layouts one screen at a time.
 - [Tests are loosened to fit new layouts] → Keep checking the same amounts and results. Change only how a test gets to them.
-- [A light flash when the app opens] → Check on the phone. If it shows, fix it in the app settings before the final build.
+- [A light flash when the app opens] → Check on the phone. A small build plugin, `mobile/plugins/launch-screen.js`, gives the launch screen the app's dark color.
 - [The keyboard covers the note or question] → Check both on the emulator and the phone.
 - [The owner misses the old look] → The 1.2.0 APK stays in `builds/`, and the old design stays in Git.
 

@@ -18,9 +18,17 @@ function open(name: string, options?: SQLiteOpenOptions) {
   return { db, close: () => sqlite.closeSync() };
 }
 
-/** Opens a database file on the phone, creating or upgrading it when needed. */
+const opened = new Map<string, Database>();
+
+/**
+ * Opens a database file on the phone, creating or upgrading it when needed.
+ * It stays open while the app runs. Leaving with Back and returning draws the screens again, and by then
+ * expo-sqlite may have thrown away a connection that nothing was using.
+ */
 export function openPhoneDatabase(name: string): Database {
-  return open(name).db;
+  const db = opened.get(name) ?? open(name).db;
+  opened.set(name, db);
+  return db;
 }
 
 /** Runs `work` with an empty database that is kept in memory and then thrown away. */

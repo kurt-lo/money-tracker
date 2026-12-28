@@ -1,10 +1,11 @@
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Keyboard, Linking, Text } from 'react-native';
+import { Alert, AppState, Keyboard, Linking, Text, View } from 'react-native';
 
 import { Answer, Examples } from '@/components/answer';
-import { PrimaryButton, Problem, SecondaryButton, TextButton, TextField } from '@/components/controls';
+import colors from '@/components/colors.json';
+import { IconButton, PrimaryButton, Problem, SecondaryButton, TextField } from '@/components/controls';
 import { GlassCard } from '@/components/glass-card';
+import { Gradient } from '@/components/gradient';
 import { useLedger } from '@/components/ledger-provider';
 import { addModel, hasModel, removeModel, supportedModel } from '@/components/model-file';
 import { Page } from '@/components/page';
@@ -12,6 +13,8 @@ import { openQuestionModel, type QuestionModel } from '@/components/question-mod
 import { LedgerError } from '@/ledger/errors';
 import { type QuestionLabels, type Side, type Understood, understand } from '@/ledger/question-prompt';
 import { questionLabels } from '@/ledger/questions';
+
+const title = 'Ask about your money';
 
 const messageOf = (error: unknown, other: string) => {
   if (error instanceof LedgerError) return error.message;
@@ -38,7 +41,7 @@ function AddModel({ onAdded }: { onAdded: () => void }) {
   };
 
   return (
-    <>
+    <Page title={title} back="Back">
       <GlassCard className="gap-3">
         <Text className="font-body text-base text-ink">
           Asking needs an AI model, which is a 1.3 GB file. It works on this phone without internet, and your
@@ -62,7 +65,7 @@ function AddModel({ onAdded }: { onAdded: () => void }) {
         </>
       )}
       <Problem message={problem} />
-    </>
+    </Page>
   );
 }
 
@@ -96,6 +99,7 @@ function Questions({ onRemoved }: { onRemoved: () => void }) {
   const labels = questionLabels(db);
   const model = useQuestionModel(JSON.stringify(labels));
   const [question, setQuestion] = useState('');
+  const [asked, setAsked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [understood, setUnderstood] = useState<Understood | null>(null);
@@ -106,12 +110,16 @@ function Questions({ onRemoved }: { onRemoved: () => void }) {
     if (!text || busy) return;
     Keyboard.dismiss();
     setBusy(true);
+    setAsked(text);
     setProblem(null);
     setUnderstood(null);
     setSide(undefined);
     try {
       const reply = await model.open().ask(text);
-      if (reply) setUnderstood(understand(text, reply, labels));
+      // Without a reply it was cancelled, so the question stays in the box to be changed.
+      if (!reply) return setAsked(null);
+      setUnderstood(understand(text, reply, labels));
+      setQuestion('');
     } catch (error) {
       setProblem(messageOf(error, 'The AI model could not finish. Try again.'));
       // The next question loads the model again.
@@ -140,40 +148,51 @@ function Questions({ onRemoved }: { onRemoved: () => void }) {
     );
 
   return (
-    <>
-      <TextField
-        label="Your question"
-        placeholder="Saan napunta sweldo ko?"
-        value={question}
-        onChangeText={setQuestion}
-        onSubmitEditing={ask}
-        returnKeyType="search"
-        maxLength={200}
-      />
-      {busy ? (
-        <>
-          <Text accessibilityLiveRegion="polite" className="font-body-medium text-base text-ink">
-            Looking… The first question can take half a minute.
-          </Text>
+    <Page
+      title={title}
+      back="Back"
+      action={<IconButton icon="remove" label="Remove the AI model" onPress={remove} />}
+      footer={
+        busy ? (
           <SecondaryButton label="Cancel" onPress={model.cancel} />
-        </>
-      ) : (
-        <PrimaryButton label="Ask" onPress={ask} />
+        ) : (
+          <View className="flex-row items-center gap-3">
+            <View className="flex-1">
+              <TextField
+                icon="question"
+                label="Your question"
+                placeholder="Saan napunta sweldo ko?"
+                value={question}
+                onChangeText={setQuestion}
+                onSubmitEditing={ask}
+                returnKeyType="search"
+                maxLength={200}
+              />
+            </View>
+            <IconButton bright icon="next" label="Ask" onPress={ask} />
+          </View>
+        )
+      }>
+      {asked && (
+        <View className="max-w-[85%] self-end overflow-hidden rounded-3xl rounded-br-md px-4 py-3">
+          <Gradient across colors={colors.button} />
+          <Text className="font-body text-base text-on-button">{asked}</Text>
+        </View>
+      )}
+      {busy && (
+        <Text accessibilityLiveRegion="polite" className="font-body-medium text-base text-ink">
+          Looking… The first question can take half a minute.
+        </Text>
       )}
       <Problem message={problem} />
       {understood && <Answer understood={understood} side={side} onSide={setSide} />}
       {!busy && (!understood || understood.ask === 'unsupported') && <Examples onPick={setQuestion} />}
-      <TextButton label="Remove the AI model" onPress={remove} />
-    </>
+    </Page>
   );
 }
 
 /** Finds where money went or came from, asked in the owner's own words. */
 export default function Ask() {
   const [ready, setReady] = useState(hasModel);
-  return (
-    <Page title="Ask about your money" action={<TextButton label="Back" onPress={() => router.back()} />}>
-      {ready ? <Questions onRemoved={() => setReady(false)} /> : <AddModel onAdded={() => setReady(true)} />}
-    </Page>
-  );
+  return ready ? <Questions onRemoved={() => setReady(false)} /> : <AddModel onAdded={() => setReady(true)} />;
 }

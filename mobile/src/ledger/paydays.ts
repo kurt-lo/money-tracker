@@ -16,6 +16,7 @@ export type PartExpense = {
   parentId: string | null;
   date: string;
   note: string | null;
+  categoryId: string;
   categoryName: string;
   accountName: string;
   amount: number;
@@ -44,7 +45,7 @@ export function listPaydays(db: Database): Payday[] {
 }
 
 const expenseColumns = `e.id, e.parent_id as parentId, e.entry_date as date, e.note,
-  c.name as categoryName, a.name as accountName, e.amount`;
+  e.category_id as categoryId, c.name as categoryName, a.name as accountName, e.amount`;
 const expenseJoins = 'join categories c on c.id = e.category_id join accounts a on a.id = e.account_id';
 const newestFirst = 'order by e.entry_date desc, e.created_at desc, e.rowid desc';
 

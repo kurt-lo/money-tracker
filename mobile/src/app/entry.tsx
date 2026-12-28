@@ -1,8 +1,7 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
-import { TextButton } from '@/components/controls';
 import { EntryForm } from '@/components/entry-form';
 import { useLedger } from '@/components/ledger-provider';
 import { Page } from '@/components/page';
@@ -16,7 +15,7 @@ export default function ChangeEntry() {
   const [entry] = useState(() => getEntry(db, id));
   if (entry) return <EntryForm entry={entry} />;
   return (
-    <Page title="Change entry" action={<TextButton label="Back" onPress={() => router.back()} />}>
+    <Page title="Change entry" back="Back">
       <Text className="font-body text-base text-ink">This entry no longer exists.</Text>
     </Page>
   );

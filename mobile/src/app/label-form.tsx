@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { PrimaryButton, Problem, SecondaryButton, TextButton, TextField } from '@/components/controls';
+import { PrimaryButton, Problem, SecondaryButton, TextField } from '@/components/controls';
 import { useLedger } from '@/components/ledger-provider';
 import { Page } from '@/components/page';
 import { archiveLabel, createLabel, type LabelSide, renameLabel } from '@/ledger/labels';
@@ -36,7 +36,7 @@ export default function LabelForm() {
   return (
     <Page
       title={label ? 'Change label' : `Add an ${side} label`}
-      action={<TextButton label="Cancel" onPress={() => router.back()} />}>
+      back="Cancel">
       <TextField
         label="Name"
         value={name}

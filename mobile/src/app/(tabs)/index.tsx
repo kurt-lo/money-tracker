@@ -2,11 +2,11 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { AccountStack } from '@/components/account-stack';
-import { categoryColors } from '@/components/category-colors';
-import { PrimaryButton, SecondaryButton, TextButton } from '@/components/controls';
+import { Heading, IconButton, PrimaryButton, TextButton } from '@/components/controls';
 import { GlassCard } from '@/components/glass-card';
+import { labelLooks } from '@/components/label-icon';
 import { useLedger } from '@/components/ledger-provider';
-import { Page } from '@/components/page';
+import { Page, slantTextWidth } from '@/components/page';
 import { PaydayStrip } from '@/components/payday-strip';
 import { useToday } from '@/components/use-today';
 import { periodRange } from '@/ledger/dates';
@@ -16,47 +16,58 @@ import { listAccounts, listCategories, moneySummary, spendingIn } from '@/ledger
 
 const shownPaydays = 3;
 
+function Spent({ label, amount }: { label: string; amount: number }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label} ${displayPesos(amount)}`}
+      className="flex-1 rounded-2xl border border-line bg-well px-4 py-3">
+      <Text className="font-body text-sm text-muted">{label}</Text>
+      <Text className="font-body-semibold text-xl text-ink" adjustsFontSizeToFit numberOfLines={1}>
+        {displayPesos(amount)}
+      </Text>
+    </View>
+  );
+}
+
 export default function Home() {
   const { db } = useLedger();
   useToday();
   const accounts = listAccounts(db).filter((a) => !a.archived);
   const { totalMoney, cardDebt } = moneySummary(db);
   const paydays = listPaydays(db).filter((p) => p.left > 0);
-  const colorOf = categoryColors(listCategories(db));
+  const lookOf = labelLooks(listCategories(db));
   const spent = (period: 'today' | 'yesterday') =>
-    displayPesos(spendingIn(db, { range: periodRange(period) }).reduce((sum, s) => sum + s.amount, 0));
+    spendingIn(db, { range: periodRange(period) }).reduce((sum, s) => sum + s.amount, 0);
 
   return (
-    <Page tab>
-      <View accessible accessibilityRole="header" className="items-center py-2">
-        <Text className="font-body text-base text-muted">Total money</Text>
-        <Text className="font-body-bold text-5xl text-ink" adjustsFontSizeToFit numberOfLines={1}>
-          {displayPesos(totalMoney)}
-        </Text>
-        {cardDebt !== 0 && (
-          <Text className="mt-1 font-body text-base text-muted">
-            Card debt <Text className="font-body-semibold text-ink">{displayPesos(cardDebt)}</Text>
+    <Page tab slant="home">
+      <View className="flex-row items-start justify-between">
+        <View accessible accessibilityRole="header" style={{ width: slantTextWidth }}>
+          <Text className="font-body text-base text-muted">Total money</Text>
+          <Text className="font-body-bold text-[42px] leading-[52px] text-ink" adjustsFontSizeToFit numberOfLines={1}>
+            {displayPesos(totalMoney)}
           </Text>
-        )}
+          {cardDebt !== 0 && (
+            <Text className="font-body text-base text-muted">
+              Card debt <Text className="font-body-semibold text-ink">{displayPesos(cardDebt)}</Text>
+            </Text>
+          )}
+        </View>
+        <IconButton icon="menu" label="Accounts, labels and backup" onPress={() => router.push('/manage')} />
       </View>
       {accounts.length > 0 ? (
         <>
           <AccountStack accounts={accounts} />
-          <View className="flex-row flex-wrap justify-between gap-x-4 px-2">
-            <Text className="font-body text-base text-muted">
-              Spent today <Text className="font-body-semibold text-ink">{spent('today')}</Text>
-            </Text>
-            <Text className="font-body text-base text-muted">
-              Yesterday <Text className="font-body-semibold text-ink">{spent('yesterday')}</Text>
-            </Text>
+          <View className="flex-row gap-3">
+            <Spent label="Spent today" amount={spent('today')} />
+            <Spent label="Yesterday" amount={spent('yesterday')} />
           </View>
           {paydays.length > 0 && (
             <GlassCard>
-              <Text accessibilityRole="header" className="pb-1 font-body-semibold text-lg text-ink">
-                Paydays
-              </Text>
+              <Heading text="Paydays" />
               {paydays.slice(0, shownPaydays).map((p) => (
-                <PaydayStrip key={p.id} payday={p} colorOf={colorOf} />
+                <PaydayStrip key={p.id} payday={p} lookOf={lookOf} />
               ))}
               {paydays.length > shownPaydays && (
                 <TextButton
@@ -70,7 +81,7 @@ export default function Home() {
       ) : (
         <>
           <GlassCard>
-            <Text className="font-body-semibold text-lg text-ink">Where is your money?</Text>
+            <Heading text="Where is your money?" />
             <Text className="mt-1 font-body text-base text-muted">
               Add a bank, e-wallet, cash or credit card account and what is in it now.
             </Text>
@@ -78,8 +89,6 @@ export default function Home() {
           <PrimaryButton label="Add an account" onPress={() => router.push('/account')} />
         </>
       )}
-      <SecondaryButton label="Accounts and labels" onPress={() => router.push('/manage')} />
-      <SecondaryButton label="Backup and restore" onPress={() => router.push('/backup')} />
     </Page>
   );
 }

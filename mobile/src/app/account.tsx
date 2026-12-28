@@ -5,7 +5,7 @@ import { Alert } from 'react-native';
 
 import { accountKinds } from '@/components/account-kinds';
 import {
-  Choices, PrimaryButton, Problem, SecondaryButton, TextButton, TextField,
+  Choices, PrimaryButton, Problem, SecondaryButton, TextField,
 } from '@/components/controls';
 import { useLedger } from '@/components/ledger-provider';
 import { Page } from '@/components/page';
@@ -57,7 +57,7 @@ export default function AccountForm() {
   return (
     <Page
       title={account ? 'Change account' : 'Add an account'}
-      action={<TextButton label="Cancel" onPress={() => router.back()} />}>
+      back="Cancel">
       {!account && <Choices options={accountKinds} selected={kind} onSelect={setKind} />}
       <TextField label="Name" value={name} onChangeText={setName} maxLength={60} placeholder="For example, BPI" />
       {!account && (

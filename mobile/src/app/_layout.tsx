@@ -9,8 +9,13 @@ import {
 } from '@expo-google-fonts/onest';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { Appearance } from 'react-native';
 
+import colors from '@/components/colors.json';
 import { LedgerProvider } from '@/components/ledger-provider';
+
+// The app is always dark, so the calendar and Android's messages are too.
+Appearance.setColorScheme('dark');
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -25,9 +30,9 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <LedgerProvider>
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface.night } }} />
       </LedgerProvider>
     </>
   );

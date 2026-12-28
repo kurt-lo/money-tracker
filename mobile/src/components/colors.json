@@ -1,0 +1,27 @@
+{
+  "page": { "from": "#273044", "to": "#1D2432" },
+  "panel": { "from": "#323D54", "to": "#262F42" },
+  "button": { "from": "#1B6FC2", "to": "#4E4AF2" },
+  "add": { "from": "#7BE3FA", "to": "#3FB4F0" },
+  "card": { "from": "#3B4C6E", "to": "#4350D8" },
+  "slant": { "from": "#2A8AD4", "middle": "#2F7BEA", "to": "#4A49EE" },
+  "backCards": ["#2F4E80", "#324262"],
+  "text": {
+    "ink": "#F3F6FB",
+    "muted": "#AEB9CB",
+    "accent": "#66CDF7",
+    "danger": "#FF8A7A",
+    "on-button": "#FFFFFF",
+    "on-add": "#17202F"
+  },
+  "surface": {
+    "night": "#1D2432",
+    "well": "#192030",
+    "control": "#313B50",
+    "edge": "#46536D",
+    "line": "#3A465D",
+    "button-edge": "#6FD6F7"
+  },
+  "labels": { "Bills": "#35D0BE", "Food": "#FFA654", "Fare": "#93D95F", "Other": "#A79BFF" },
+  "ownLabels": ["#FFB0C6", "#F0D050", "#EFB3F5", "#8FCEFF", "#EBC19C", "#9FD8B8"]
+}

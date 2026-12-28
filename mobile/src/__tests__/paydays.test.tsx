@@ -51,7 +51,6 @@ test('label totals and expenses add up to what was spent from each income', () =
 });
 
 test('tracing a salary shows what is left, its labels and its expenses', async () => {
-  expect(screen.getByText('Used up')).toBeTruthy();
   await press(/Salary, Nov 1.*₱1,200 left of ₱15,000/);
   expect(screen.getByRole('header', { name: 'Salary, Nov 1' })).toBeTruthy();
   expect(screen.getByText('left of ₱15,000 stored in BPI')).toBeTruthy();
@@ -72,4 +71,14 @@ test('an untagged expense can be tagged later', async () => {
   expect(screen.queryByRole('button', { name: /Taxi/ })).toBeNull();
   expect(screen.getByRole('button', { name: /Other.*part of a ₱600 expense.*₱100/ })).toBeTruthy();
   expect(mockLedger.left().nov1).toBe(110000);
+});
+
+test('Paydays opens on money left, and used up incomes are on their own', async () => {
+  expect(screen.getByRole('radio', { name: 'Money left' })).toBeChecked();
+  expect(screen.getByText('left from 1 income')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Salary, Nov 15/ })).toBeNull();
+  await choose('Used up');
+  expect(screen.getByRole('button', { name: /Salary, Nov 15.*₱0 left of ₱300/ })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Salary, Nov 1 / })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Untagged spending/ })).toBeNull();
 });

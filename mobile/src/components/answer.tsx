@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { Text } from 'react-native';
 
-import { categoryColors } from '@/components/category-colors';
-import { Row, SecondaryButton } from '@/components/controls';
+import { Heading, Row, Rows, SecondaryButton } from '@/components/controls';
 import { sourceLabel } from '@/components/entry-labels';
 import { GlassCard } from '@/components/glass-card';
 import { listLabelIncomes } from '@/components/income-labels';
+import { LabelIcon, labelLooks } from '@/components/label-icon';
 import { useLedger } from '@/components/ledger-provider';
 import { PaydayStrip } from '@/components/payday-strip';
 import { ExpenseLabelTrace, IncomeLabelTrace, IncomeTrace } from '@/components/traces';
@@ -32,22 +32,24 @@ const Message = ({ text }: { text: string }) => (
 export function Examples({ onPick }: { onPick: (question: string) => void }) {
   return (
     <GlassCard>
-      <Text accessibilityRole="header" className="pb-1 font-body-semibold text-lg text-ink">
-        You can ask
-      </Text>
-      {examples.map((question) => (
-        <Row key={question} title={question} onPress={() => onPick(question)} />
-      ))}
+      <Heading text="You can ask" />
+      <Rows>
+        {examples.map((question) => (
+          <Row key={question} arrow title={question} onPress={() => onPick(question)} />
+        ))}
+      </Rows>
     </GlassCard>
   );
 }
 
 /** An expense that matches a question, and every income that paid for it. */
 function PaidExpense({ expense: e }: { expense: HistoryEntry }) {
+  const { db } = useLedger();
   const untagged = e.amount - e.sources.reduce((sum, s) => sum + s.amount, 0);
   return (
     <GlassCard>
       <Row
+        icon={<LabelIcon look={labelLooks(listCategories(db))(e.categoryId!)} />}
         title={e.note ?? e.categoryName!}
         detail={[e.note && e.categoryName, e.accountName, shortDate(e.date)].filter(Boolean).join(', ')}
         value={displayPesos(e.amount)}
@@ -84,9 +86,7 @@ function Records({ found, onSide }: { found: Found; onSide: (side: Side) => void
       const payday = listPaydays(db).find((p) => p.id === found.id)!;
       return (
         <>
-          <Text accessibilityRole="header" className="font-body-semibold text-lg text-ink">
-            {sourceLabel(payday)}
-          </Text>
+          <Heading text={sourceLabel(payday)} />
           <IncomeTrace payday={payday} />
         </>
       );
@@ -96,15 +96,13 @@ function Records({ found, onSide }: { found: Found; onSide: (side: Side) => void
     case 'expenseLabel':
       return <ExpenseLabelTrace key={found.id} id={found.id} />;
     case 'chooseIncome': {
-      const colorOf = categoryColors(listCategories(db));
+      const lookOf = labelLooks(listCategories(db));
       const totals = listLabelIncomes(db).filter((l) => found.labels.some(({ id }) => id === l.id));
       return (
         <GlassCard>
-          <Text accessibilityRole="header" className="pb-1 font-body-semibold text-lg text-ink">
-            Which one do you mean?
-          </Text>
+          <Heading text="Which one do you mean?" />
           {found.incomes.map((p) => (
-            <PaydayStrip key={p.id} payday={p} colorOf={colorOf} />
+            <PaydayStrip key={p.id} payday={p} lookOf={lookOf} />
           ))}
           {totals.map((l) => (
             <Row

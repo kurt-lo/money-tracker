@@ -1,10 +1,14 @@
 import type { PropsWithChildren } from 'react';
 import { View } from 'react-native';
 
-/** Translucent card without blur, so long screens keep scrolling smoothly on Android. */
+import colors from '@/components/colors.json';
+import { Gradient } from '@/components/gradient';
+
+/** A raised panel. It has no blur or shadow, so long screens keep scrolling smoothly on Android. */
 export function GlassCard({ children, className = '' }: PropsWithChildren<{ className?: string }>) {
   return (
-    <View className={`rounded-3xl border border-glass-edge bg-glass p-5 ${className}`}>
+    <View className={`overflow-hidden rounded-3xl border border-edge p-5 ${className}`}>
+      <Gradient colors={colors.panel} />
       {children}
     </View>
   );

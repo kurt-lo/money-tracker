@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { listHistory, spendingIn, totalsBy } from '@/ledger/queries';
@@ -46,8 +46,8 @@ afterEach(() => jest.useRealTimers());
 const shown = () => screen.queryAllByRole('button', { name: /₱/ }).length;
 
 test('Home shows today and yesterday in Philippine time, paydays and accounts', async () => {
-  expect(screen.getByText('Spent today ₱335')).toBeTruthy();
-  expect(screen.getByText('Yesterday ₱100')).toBeTruthy();
+  expect(screen.getByLabelText('Spent today ₱335')).toBeTruthy();
+  expect(screen.getByLabelText('Yesterday ₱100')).toBeTruthy();
   expect(screen.getByRole('button', { name: /Salary, Nov 1/ })).toBeTruthy();
   expect(screen.getByText('Today: BPI to GCash, ₱2,000')).toBeTruthy();
   // The first tap brings a card forward and shows its latest entry. The second opens it.
@@ -85,7 +85,7 @@ test('chosen dates include both ends and never run backwards', async () => {
   mockPicked = '2026-11-28';
   await press(/^To/);
   expect(screen.getByText('spent, Nov 28')).toBeTruthy();
-  await press('Hide filters');
+  await press('Show entries');
   expect(screen.getByRole('button', { name: 'Filters: Choose dates' })).toBeTruthy();
 });
 
@@ -110,12 +110,45 @@ test('search and filters work together and can be cleared', async () => {
   await type('Search', 'food');
   await press('Filters');
   await choose('GCash');
+  await press('Show entries');
   // The Food total and the lunch itself.
   expect(shown()).toBe(2);
   expect(screen.getByRole('button', { name: /Lunch/ })).toBeTruthy();
+  await press('Filters: GCash');
   await choose('Bills');
+  await press('Show entries');
   expect(screen.getByText('Nothing matched.')).toBeTruthy();
   await press('Clear search and filters');
   expect(shown()).toBe(all);
   expect(screen.getByLabelText('Search').props.value).toBe('');
+});
+
+test('chosen filters stay when the panel closes, and each can be removed', async () => {
+  await openTab('History');
+  await press('Filters');
+  await choose('Last week');
+  await choose('Food');
+  await press('Show entries');
+  expect(screen.queryByRole('button', { name: 'Show entries' })).toBeNull();
+  // The Food total and the one from Sunday.
+  expect(shown()).toBe(2);
+  expect(screen.getByRole('button', { name: 'Filters: Last week, Food' })).toBeTruthy();
+  await press('Remove filter Last week');
+  // The Food total and all three.
+  expect(shown()).toBe(4);
+  await press('Remove filter Food');
+  expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
+});
+
+test('going back closes only the panel, and Clear keeps the search', async () => {
+  await openTab('History');
+  await type('Search', 'food');
+  await press('Filters');
+  await choose('Yesterday');
+  await press('Clear');
+  await fireEvent(screen.getByRole('button', { name: 'Show entries' }), 'requestClose');
+  expect(screen.queryByRole('button', { name: 'Show entries' })).toBeNull();
+  expect(screen.getByRole('header', { name: 'History' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
+  expect(screen.getByLabelText('Search').props.value).toBe('food');
 });

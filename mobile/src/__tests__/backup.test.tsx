@@ -29,7 +29,8 @@ beforeEach(async () => {
   mockLedger = openNamedLedger();
   mockLedger.account('BPI', 'bank', 50000);
   await renderRouter('./src/app', { initialUrl: '/' });
-  await press('Backup and restore');
+  await press('Accounts, labels and backup');
+  await press(/^Backup and restore/);
 });
 
 test('a backup can be shared or saved, and cancelling says nothing', async () => {
@@ -63,6 +64,7 @@ test('restoring changes nothing until the owner confirms', async () => {
   expect(mockLedger.db.all('select name from accounts')).toEqual([{ name: 'BPI' }]);
   await answer('Replace');
   expect(screen.getByText(/Restored 1 account/)).toBeTruthy();
+  await press('Back');
   await press('Back');
   expect(screen.getByRole('button', { name: /^Maya.*₱123/ })).toBeTruthy();
 });

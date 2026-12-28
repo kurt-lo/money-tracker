@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Text } from 'react-native';
 
-import { TextButton } from '@/components/controls';
+import { IconButton, TextButton } from '@/components/controls';
 import { incomeTitle } from '@/components/entry-labels';
 import { useLedger } from '@/components/ledger-provider';
 import { Page } from '@/components/page';
@@ -14,17 +14,26 @@ export default function PaydayTrace() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { db } = useLedger();
   const payday = listPaydays(db).find((p) => p.id === id);
-  const back = <TextButton label="Back" onPress={() => router.back()} />;
   if (!payday) {
     return (
-      <Page title="Payday" action={back}>
+      <Page title="Payday" back="Back">
         <Text className="font-body text-base text-ink">This income no longer exists.</Text>
       </Page>
     );
   }
 
   return (
-    <Page title={incomeTitle(payday)} action={back}>
+    <Page
+      title={incomeTitle(payday)}
+      back="Back"
+      slant="details"
+      action={
+        <IconButton
+          icon="edit"
+          label="Change this income"
+          onPress={() => router.push({ pathname: '/entry', params: { id } })}
+        />
+      }>
       <IncomeTrace payday={payday} />
       {payday.type !== 'starting_balance' && (
         <TextButton
@@ -32,10 +41,6 @@ export default function PaydayTrace() {
           onPress={() => router.push({ pathname: '/income-label', params: { id: payday.labelId ?? payday.type } })}
         />
       )}
-      <TextButton
-        label="Change this income"
-        onPress={() => router.push({ pathname: '/entry', params: { id } })}
-      />
     </Page>
   );
 }

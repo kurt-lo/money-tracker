@@ -108,6 +108,7 @@ test('an income label shows its total, its spending and its incomes', async () =
     income('a', 'Freelance', 100000, '2026-12-10'), income('b', 'Freelance', 200000, '2026-12-12'),
     food('f', 46000, { a: 46000 }), food('g', 50000, { b: 50000 }));
   await openTab('Paydays');
+  await choose('By label');
   expect(screen.queryByRole('button', { name: /Raket/ })).toBeNull();
   await press(/^Freelance.*₱2,040 left.*₱3,000/);
   expect(screen.getByText('₱2,040')).toBeTruthy();
@@ -118,7 +119,7 @@ test('an income label shows its total, its spending and its incomes', async () =
   expect(screen.getByRole('button', { name: /Freelance, Dec 12/ })).toBeTruthy();
   await press('Back');
   await openTab('Home');
-  await press('Accounts and labels');
+  await press('Accounts, labels and backup');
   await press('Raket');
   expect(screen.getByText('No money has come in with this label yet.')).toBeTruthy();
 });

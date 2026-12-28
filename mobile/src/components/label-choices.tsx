@@ -2,13 +2,15 @@ import { randomUUID } from 'expo-crypto';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Choices, Problem, SecondaryButton, TextButton, TextField } from '@/components/controls';
+import colors from '@/components/colors.json';
+import { LabelTile, OneLine, Problem, SecondaryButton, TextButton, TextField } from '@/components/controls';
+import type { LabelLook } from '@/components/label-icon';
 import { useLedger } from '@/components/ledger-provider';
 import { createLabel, type LabelSide } from '@/ledger/labels';
 
 type Props = {
   side: LabelSide;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; look: LabelLook }[];
   selected: string | null;
   onSelect: (id: string) => void;
 };
@@ -19,6 +21,9 @@ export function LabelChoices({ side, options, selected, onSelect }: Props) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  // The label that was already chosen, or was just added, comes first so it is in view.
+  const [first, setFirst] = useState(selected);
+  const sorted = [...options].sort((a, b) => Number(b.value === first) - Number(a.value === first));
 
   const close = () => {
     setAdding(false);
@@ -30,17 +35,34 @@ export function LabelChoices({ side, options, selected, onSelect }: Props) {
     const message = save((db) => createLabel(db, side, id, name));
     if (message) return setProblem(message);
     onSelect(id);
+    setFirst(id);
     close();
   };
 
   return (
     <View className="gap-3">
-      <Choices
-        options={options}
-        selected={selected}
-        onSelect={onSelect}
-        action={adding ? undefined : { label: 'Add label', onPress: () => setAdding(true) }}
-      />
+      <OneLine>
+        <View accessibilityRole="radiogroup" className="flex-row">
+          {sorted.map(({ value, label, look }) => (
+            <LabelTile
+              key={value}
+              narrow
+              label={label}
+              look={look}
+              selected={value === selected}
+              onPress={() => onSelect(value)}
+            />
+          ))}
+          {!adding && (
+            <LabelTile
+              narrow
+              label="Add label"
+              look={{ color: colors.text.ink, icon: 'add' }}
+              onPress={() => setAdding(true)}
+            />
+          )}
+        </View>
+      </OneLine>
       {adding && (
         <View className="gap-3">
           <TextField
