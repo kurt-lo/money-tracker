@@ -23,4 +23,4 @@
 ## 4. Final check
 
 - [x] 4.1 Build a signed APK, install it over the current version on the emulator, and verify all records remain and an old and a new backup both restore
-- [ ] 4.2 Install it on the owner's phone after a backup, add an own income label and an own expense label, and verify their totals
+- [x] 4.2 Install it on the owner's phone after a backup, add an own income label and an own expense label, and verify their totals
